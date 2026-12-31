@@ -1,10 +1,10 @@
 /*
- * Every skill in the tree. To add one, copy a line and edit it, then run `npm test`.
+ * Every skill in the web. To add one, copy a line and edit it, then run `npm test`.
  *
  *   id        unique, used in the URL hash
  *   name      shown on the map
  *   branch    a key of BRANCHES
- *   lane      vertical position inside the branch (0 = top)
+ *   lane      rough position across the branch's slice of the web, from 0
  *   requires  ids of the skills you should have first (all of them)
  *   goal      the standard that counts as "got it"
  *   how       what the skill is and the main cue
@@ -13,13 +13,13 @@
  * What a skill unlocks is worked out from `requires`; never write it by hand.
  */
 const BRANCHES = {
-  handstand: { name: "Handstand", color: "#ffd23f" },
-  planche: { name: "Planche", color: "#ff9d5c" },
-  push: { name: "Push", color: "#ffb3c7" },
-  pull: { name: "Pull", color: "#9be7ff" },
-  lever: { name: "Levers and flag", color: "#8ff0b5" },
-  core: { name: "Core", color: "#d9c8ff" },
-  legs: { name: "Legs", color: "#e4f07a" },
+  handstand: { name: "Handstand" },
+  planche: { name: "Planche" },
+  push: { name: "Push" },
+  pull: { name: "Pull" },
+  lever: { name: "Levers and flag" },
+  core: { name: "Core" },
+  legs: { name: "Legs" },
 };
 
 const SOURCES = {

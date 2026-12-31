@@ -3,33 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calisthenics skill tree</title>
-<meta name="description" content="Click a calisthenics skill to see what it unlocks, from your first push-up to the planche.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2317557c'/><path d='M4 16h8M12 16V8h8M12 16v8h8' fill='none' stroke='white' stroke-width='3'/><circle cx='24' cy='8' r='4' fill='%23ffd23f'/><circle cx='24' cy='24' r='4' fill='%239be7ff'/></svg>">
+<title>Calisthenics skill web</title>
+<meta name="description" content="Click a calisthenics skill to see what grows out of it, from your first push-up to the planche.">
+<link rel="icon" href="img/moss-1.webp">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <header>
-  <h1>Calisthenics skill tree</h1>
+  <h1>Calisthenics skill web</h1>
   <form id="search" role="search">
     <input id="search-input" type="search" list="skill-names" placeholder="Find a skill" aria-label="Find a skill" autocomplete="off">
     <datalist id="skill-names"></datalist>
   </form>
   <p id="progress" aria-live="polite"></p>
-  <button id="toggle-all" type="button">Show full tree</button>
+  <button id="toggle-all" type="button">Show whole web</button>
 </header>
 
 <main>
-  <section id="court" aria-label="Skill map">
+  <section id="forest" aria-label="Skill map">
     <div id="world">
-      <svg id="lines" aria-hidden="true"></svg>
+      <svg id="roots" aria-hidden="true"></svg>
       <div id="labels" aria-hidden="true"></div>
       <div id="nodes"></div>
     </div>
     <div id="zoom">
       <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
       <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
-      <button type="button" id="zoom-fit">Fit</button>
+      <button type="button" id="zoom-fit">See all</button>
     </div>
     <ul id="legend" aria-label="Key">
       <li><i class="key later"></i>Needs earlier skills</li>
@@ -43,6 +43,7 @@
 
 <script src="data/skills.js"></script>
 <script src="js/graph.js"></script>
+<script src="js/layout.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
