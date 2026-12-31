@@ -196,6 +196,7 @@
     selected = null;
     history.replaceState(null, "", location.pathname + location.search);
     renderPanel();
+    panel.scrollTop = 0;
     paint();
   }
   function toggleDone(id) {
@@ -326,6 +327,11 @@
   $("zoom-in").addEventListener("click", () => zoomCenter(1.25));
   $("zoom-out").addEventListener("click", () => zoomCenter(0.8));
   $("zoom-fit").addEventListener("click", () => moveTo(all()));
+  $("zoom-done").addEventListener("click", () => {
+    if (!done.size) return toast("Mark a skill as done first");
+    deselect(); // so nothing you have done is dimmed
+    moveTo(frameBox(box([...done].map(at)), 0.12, 1));
+  });
 
   forest.addEventListener("click", (e) => {
     if (selected && !dragged && !e.target.closest(".node, #zoom, #legend")) deselect();

@@ -75,7 +75,7 @@ main { flex: 1; display: flex; min-height: 0; }
 .focused .stump.node::after { opacity: .3 !important; }
 
 #zoom { position: absolute; z-index: 1; right: 16px; bottom: 16px; display: flex; border: 2px solid var(--groove); border-radius: 6px; background: var(--plank); overflow: hidden; }
-#zoom button { min-width: 42px; height: 38px; padding: 0 12px; border: 0; background: none; font-weight: 700; }
+#zoom button { white-space: nowrap; min-width: 42px; height: 38px; padding: 0 12px; border: 0; background: none; font-weight: 700; }
 #zoom button + button { border-left: 2px solid var(--groove); }
 #zoom button:hover { background: var(--moss); }
 #zoom button:focus-visible { outline-offset: -4px; }
