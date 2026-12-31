@@ -133,7 +133,7 @@
   });
 
   // Branch names sit just outside their part of the web, clear of every circle.
-  const labelBoxes = [];
+  const labelBoxes = [], labelEls = new Map();
   for (const [key, branch] of Object.entries(BRANCHES)) {
     const members = SKILLS.filter((s) => s.branch === key).map((s) => at(s.id));
     if (!members.length) continue;
@@ -149,7 +149,7 @@
     el.type = "button";
     el.className = "label";
     el.textContent = branch.name;
-    el.title = `Zoom to ${branch.name}`;
+    labelEls.set(key, el);
     el.addEventListener("click", () => {
       if (dragged) return;
       deselect(); // so nothing in the section is dimmed
@@ -193,6 +193,12 @@
       const on = selected && (t.from === selected || t.to === selected);
       const seen = (showAll || (shown.has(t.from) && shown.has(t.to))) && !tucked.has(t.from) && !tucked.has(t.to);
       t.el.setAttribute("class", `thread${seen ? " seen" : ""}${on ? " on" : ""}`);
+    }
+    // A section's name takes the color of the hardest skill done in it.
+    for (const [key, el] of labelEls) {
+      const best = SKILLS.filter((s) => s.branch === key && done.has(s.id)).sort((a, b) => b.level - a.level)[0];
+      el.style.color = best ? rank(best).color : "";
+      el.title = `${BRANCHES[key].name}: ${best ? `${rank(best).name} (hardest done: ${best.name}, ${best.level}/10)` : "nothing done yet"}. Click to zoom in`;
     }
     $("progress").textContent = `${done.size} of ${SKILLS.length} skills done`;
     $("toggle-all").textContent = showAll ? "Fold it back up" : "Show whole web";

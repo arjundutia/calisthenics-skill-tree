@@ -33,7 +33,7 @@ Then open <http://localhost:8000>. On Windows, use `python` instead of `python3`
 - **Dashed lines** join skills that help each other without being required, such as the bar and ring muscle-up. The side panel says why under "Helps with".
 - **I can do this** marks a skill as done, along with everything before it. The side panel has one tab for what you are ready to train and one for what you have done. The sort button in either tab switches both between easiest first and hardest first. Progress is saved in your browser.
 - **Find a skill** jumps to any skill and opens the path to it.
-- **Click a section name**, such as Legs or Pull, to zoom to that part of the web.
+- **Click a section name**, such as Legs or Pull, to zoom to that part of the web. Its color is your level there: the difficulty color of the hardest skill you've done in it, or gray if you haven't done any.
 - **My progress** centers the map on the skills you've marked as done and what grows from them.
 - **Show whole web** opens everything at once, finished skills included. Click it again to fold it back up. Neither moves the view. **See all** zooms out to fit it. **Start here**, on the stump, takes you back to the middle.
 - **The handle on the edge of the side panel** hides or shows it, and your choice is saved.
