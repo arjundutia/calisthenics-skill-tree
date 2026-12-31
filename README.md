@@ -32,7 +32,7 @@ Then open <http://localhost:8000>. On Windows, use `python` instead of `python3`
 - **Dashed lines** join skills that help each other without being required, such as the bar and ring muscle-up. The side panel says why under "Helps with".
 - **I can do this** marks a skill as done, along with everything before it. The start list then shows what you are ready to train. Progress is saved in your browser.
 - **Find a skill** jumps to any skill and opens the path to it.
-- **My progress** centers the map on the skills you've marked as done.
+- **My progress** centers the map on the skills you've marked as done and what grows from them.
 - **Show whole web** opens everything at once. **Start here**, on the stump, takes you back to the middle.
 - Drag to move, scroll or pinch to zoom, press Esc to deselect.
 - Each skill has its own link, such as `index.html#muscle-up`.

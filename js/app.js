@@ -184,13 +184,21 @@
       y0: Math.min(...circles.map((c) => c.y - (c.h || c.r))), y1: Math.max(...circles.map((c) => c.y + (c.h || c.r))),
     };
   }
-  /* Center a box on screen, leaving room for the key and zoom buttons at the bottom. */
+  /* How much of the map's height is clear of the key and zoom buttons at the bottom. */
+  function clearHeight() {
+    const top = forest.getBoundingClientRect().top;
+    const covers = [$("legend"), $("zoom")].map((el) => el.getBoundingClientRect()).filter((r) => r.height);
+    return Math.min(forest.clientHeight, ...covers.map((r) => r.top - top));
+  }
+  /* Center a box in the clear part of the map. */
   function frameBox(b, lo, hi) {
-    const w = forest.clientWidth, h = forest.clientHeight - Math.max(56, $("legend").offsetHeight + 20), m = Math.min(28, w * 0.05);
+    const w = forest.clientWidth, m = Math.min(28, w * 0.05), h = clearHeight();
     const k = clamp(Math.min((w - m * 2) / (b.x1 - b.x0), (h - m * 2) / (b.y1 - b.y0)), lo, hi);
     return { k, x: w / 2 - ((b.x0 + b.x1) / 2) * k, y: h / 2 - ((b.y0 + b.y1) / 2) * k };
   }
   const home = () => frameBox(box([STUMP, ...graph.roots.map(at)]), 0.3, 1);
+  // Everything you have done, with the branches growing from it. With nothing done yet, that is the start.
+  const mine = () => frameBox(box([STUMP, ...[...graph.grown(done, null).shown].map(at)]), 0.12, 1);
   const all = () => frameBox(box([...web.nodes.values(), ...labelBoxes]), 0.12, 1);
   /* Show a skill with what it leads to, plus the skills it helps when they fit without getting tiny. */
   function focusOn(id) {
@@ -321,7 +329,7 @@
   $("toggle-all").addEventListener("click", () => {
     showAll = !showAll;
     deselect();
-    moveTo(showAll ? all() : home());
+    moveTo(showAll ? all() : mine());
   });
 
   // ---------- pan and zoom ----------
@@ -365,7 +373,7 @@
   $("zoom-done").addEventListener("click", () => {
     if (!done.size) return toast("Mark a skill as done first");
     deselect(); // so nothing you have done is dimmed
-    moveTo(frameBox(box([...done].map(at)), 0.12, 1));
+    moveTo(mine());
   });
 
   forest.addEventListener("click", (e) => {
