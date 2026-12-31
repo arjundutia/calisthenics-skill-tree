@@ -31,12 +31,12 @@ Then open <http://localhost:8000>. On Windows, use `python` instead of `python3`
 - **The wood shows your progress:** faded, see-through wood needs earlier skills, pale fresh-cut wood is ready to train, and solid moss with a sprout on top means you can do it.
 - **Finished skills tidy themselves away.** Once you've done everything a skill leads to, it shrinks to a small mossy knot. **Show whole web** brings them all back.
 - **Dashed lines** join skills that help each other without being required, such as the bar and ring muscle-up. The side panel says why under "Helps with".
-- **I can do this** marks a skill as done, along with everything before it. The start list then shows what you are ready to train, easiest first. Progress is saved in your browser.
+- **I can do this** marks a skill as done, along with everything before it. The start panel then lists what you are ready to train and what you have done. The sort button switches both lists between easiest first and hardest first. Progress is saved in your browser.
 - **Find a skill** jumps to any skill and opens the path to it.
 - **My progress** centers the map on the skills you've marked as done and what grows from them.
 - **Show whole web** opens everything at once, finished skills included. Click it again to fold it back up. Neither moves the view. **See all** zooms out to fit it. **Start here**, on the stump, takes you back to the middle.
 - **The handle on the edge of the side panel** hides or shows it, and your choice is saved.
-- Drag to move, scroll or pinch to zoom, press Esc to deselect.
+- Drag to move, scroll or pinch to zoom, press Esc to deselect. The web always stays on screen.
 - Each skill has its own link, such as `index.html#muscle-up`.
 
 ## Publishing

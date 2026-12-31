@@ -8,6 +8,8 @@
   const STORE = "calisthenics-skill-tree:done";
 
   // ---------- state ----------
+  let hardFirst = false; // order of the two lists in the start panel
+  try { hardFirst = localStorage.getItem(`${STORE}:sort`) === "hard"; } catch { /* easiest first */ }
   let showAll = false; // the whole web is open
   let selected = null;
   let done = new Set(load());
@@ -194,8 +196,9 @@
   function setCam(c) { cam = c; world.style.transform = `translate(${c.x}px, ${c.y}px) scale(${c.k})`; }
   const stopCam = () => cancelAnimationFrame(frame);
 
-  function moveTo(to) {
+  function moveTo(goal) {
     stopCam();
+    const to = bounded(goal);
     if (reduceMotion.matches || document.hidden) return setCam(to);
     const from = { ...cam }, t0 = performance.now();
     const tick = (now) => {
@@ -235,10 +238,33 @@
     return wide.k >= Math.min(near.k, 0.62) ? wide : near;
   }
 
+  /* Keep the web on screen. Its edges can come in by up to 30% of the map, which leaves room to
+     look at the outermost skills, and at least one skill always stays fully in view. */
+  const webBox = box([...web.nodes.values(), ...labelBoxes]);
+  function bounded({ x, y, k }) {
+    const w = forest.clientWidth, h = clearHeight();
+    const hold = (at, lo, hi, size) => {
+      const a = size * 0.3 - lo * k, b = size * 0.7 - hi * k;
+      return clamp(at, Math.min(a, b), Math.max(a, b));
+    };
+    x = hold(x, webBox.x0, webBox.x1, w);
+    y = hold(y, webBox.y0, webBox.y1, h);
+    let best = null;
+    for (const p of web.nodes.values()) {
+      const r = p.r * k, px = p.x * k + x, py = p.y * k + y;
+      const dx = clamp(px, Math.min(r, w / 2), Math.max(w - r, w / 2)) - px, dy = clamp(py, Math.min(r, h / 2), Math.max(h - r, h / 2)) - py;
+      const far = Math.hypot(dx, dy);
+      if (!best || far < best.far) best = { far, dx, dy };
+      if (!far) break;
+    }
+    return { k, x: x + best.dx, y: y + best.dy };
+  }
+
   function zoomAt(px, py, factor) {
     stopCam();
-    const k = clamp(cam.k * factor, 0.12, 2.2);
-    setCam({ k, x: px - ((px - cam.x) * k) / cam.k, y: py - ((py - cam.y) * k) / cam.k });
+    // Never smaller than the whole web just fitting on screen.
+    const k = clamp(cam.k * factor, Math.min(all().k, cam.k), 2.2);
+    setCam(bounded({ k, x: px - ((px - cam.x) * k) / cam.k, y: py - ((py - cam.y) * k) / cam.k }));
   }
 
   // ---------- actions ----------
@@ -287,14 +313,17 @@
 
   function renderPanel() {
     if (!selected) {
-      const ready = SKILLS.filter((s) => isReady(s.id)).sort((a, b) => a.level - b.level); // easiest first
+      const sorted = (list) => list.sort((a, b) => (hardFirst ? b.level - a.level : a.level - b.level));
+      const ready = sorted(SKILLS.filter((s) => isReady(s.id))), finished = sorted(SKILLS.filter((s) => done.has(s.id)));
       panel.innerHTML = `
         <h2>${done.size ? "What to train next" : "Pick a starting point"}</h2>
         <p>Click a skill to grow the skills that follow it. Click off it and they fold away.</p>
         <p>Mark what you can already do. It grows moss, and shrinks to a small knot once you can do everything it leads to. Fresh-cut wood shows what you are ready for.</p>
         <div class="panel-ranks"><h3>Rim color shows difficulty</h3>${rankKey}<p class="soft"><i class="dashes"></i> A dashed line means one skill helps with another.</p></div>
+        ${done.size ? `<button type="button" id="sort" aria-label="Sorted ${hardFirst ? "hardest" : "easiest"} first. Switch the order"><svg viewBox="0 0 20 16" aria-hidden="true"><path d="M5 14V2M1.5 5.5L5 2l3.5 3.5M15 2v12M11.5 10.5L15 14l3.5-3.5"/></svg>${hardFirst ? "Hardest first" : "Easiest first"}</button>` : ""}
         <h3>${done.size ? "Ready to train" : "No earlier skills needed"}</h3>
         <ul>${ready.map((s) => row(s.id)).join("")}</ul>
+        ${done.size ? `<h3>Skills done (${done.size})</h3><ul id="done-list">${finished.map((s) => row(s.id)).join("")}</ul>` : ""}
         ${done.size ? `<button type="button" class="plain" id="reset">Clear my progress</button>` : ""}
         <p class="soft" style="margin-top:24px">This is a guide, not medical advice. Warm up, and stop if a joint hurts, especially elbows and shoulders on straight-arm skills.</p>`;
       return;
@@ -328,6 +357,14 @@
     if (t.dataset.go) { select(t.dataset.go); panel.focus({ preventScroll: true }); }
     else if (t.dataset.mark) toggleDone(t.dataset.mark);
     else if (t.id === "back") { deselect(); moveTo(home()); }
+    else if (t.id === "sort") {
+      hardFirst = !hardFirst;
+      try { localStorage.setItem(`${STORE}:sort`, hardFirst ? "hard" : "easy"); } catch { /* lasts until reload */ }
+      const top = panel.scrollTop;
+      renderPanel();
+      panel.scrollTop = top;
+      $("sort").focus({ preventScroll: true });
+    }
     else if (t.id === "reset") {
       // Second click confirms, so one slip can't wipe everything.
       if (!t.dataset.sure) { t.dataset.sure = "1"; t.textContent = "Click again to clear everything"; return; }
@@ -367,6 +404,8 @@
   $("toggle-panel").addEventListener("click", () => {
     const on = document.body.classList.contains("no-panel");
     setPanel(on);
+    stopCam();
+    setCam(bounded(cam)); // only moves if the new size would leave the web off screen
     try { localStorage.setItem(`${STORE}:panel`, on ? "1" : "0"); } catch { /* lasts until reload */ }
   });
 
@@ -386,7 +425,7 @@
     const now = local(e);
     if (!dragged && Math.hypot(now.x - startAt.x, now.y - startAt.y) < 5 && pointers.size === 1) return;
     if (!dragged) { dragged = true; forest.classList.add("dragging"); stopCam(); }
-    if (pointers.size === 1) setCam({ ...cam, x: cam.x + now.x - was.x, y: cam.y + now.y - was.y });
+    if (pointers.size === 1) setCam(bounded({ ...cam, x: cam.x + now.x - was.x, y: cam.y + now.y - was.y }));
     else {
       const other = [...pointers].find(([id]) => id !== e.pointerId)[1];
       const d0 = Math.hypot(was.x - other.x, was.y - other.y), d1 = Math.hypot(now.x - other.x, now.y - other.y);
@@ -427,10 +466,10 @@
     const r = el.getBoundingClientRect(), c = forest.getBoundingClientRect(), m = 20;
     const dx = r.left < c.left + m ? c.left + m - r.left : r.right > c.right - m ? c.right - m - r.right : 0;
     const dy = r.top < c.top + m ? c.top + m - r.top : r.bottom > c.bottom - m ? c.bottom - m - r.bottom : 0;
-    if (dx || dy) { stopCam(); setCam({ ...cam, x: cam.x + dx, y: cam.y + dy }); }
+    if (dx || dy) { stopCam(); setCam(bounded({ ...cam, x: cam.x + dx, y: cam.y + dy })); }
   });
   addEventListener("keydown", (e) => { if (e.key === "Escape" && selected) deselect(); });
-  addEventListener("resize", () => { stopCam(); setCam(selected ? focusOn(selected) : home()); });
+  addEventListener("resize", () => { stopCam(); setCam(bounded(selected ? focusOn(selected) : home())); });
   addEventListener("hashchange", openHash);
 
   function openHash() {
@@ -444,6 +483,6 @@
   setPanel(panelOn);
   renderPanel();
   paint();
-  setCam(home());
+  setCam(bounded(home()));
   openHash();
 })();

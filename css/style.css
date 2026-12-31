@@ -142,6 +142,9 @@ main { flex: 1; display: flex; min-height: 0; }
 .go { width: 100%; display: block; padding: 8px 4px; border: 0; border-bottom: 1px solid var(--groove); background: none; text-align: left; font-weight: 700; line-height: 1.25; }
 .go:hover { background: rgb(77 101 38 / .45); }
 .go small { display: block; font-size: 16px; font-weight: 400; color: var(--dry); }
+#sort { float: right; position: relative; z-index: 1; display: flex; align-items: center; gap: 7px; margin-top: 21px; padding: 3px 10px; border: 2px solid var(--groove); border-radius: 6px; background: var(--bark); font-size: 16px; }
+#sort:hover { background: var(--moss); }
+#sort svg { width: 18px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .mark { width: 100%; margin-top: 18px; padding: 10px; }
 .mark.on { background: none; color: var(--lichen); }
 .plain { margin-top: 24px; padding: 0; border: 0; background: none; color: var(--sprout); text-decoration: underline; }
