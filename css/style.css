@@ -89,7 +89,7 @@ main { flex: 1; display: flex; min-height: 0; }
 @media (max-width: 820px) {
   header { flex-wrap: wrap; padding: 10px 14px; }
   h1 { font-size: 26px; }
-  #search { order: 3; flex: 1; }
+  #search { order: 3; flex: 1 1 200px; }
   #search-input { width: 100%; }
   #toggle-all { order: 4; }
   main { flex-direction: column; }
