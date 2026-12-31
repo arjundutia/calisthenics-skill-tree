@@ -21,13 +21,13 @@ const BRANCHES = {
   legs: { name: "Legs" },
 };
 
-// Two levels per rank: 1-2 Beginner, 3-4 Novice and so on. Colors are straw, honey, rust, berry and heather.
+// Two levels per rank: 1-2 Beginner, 3-4 Novice and so on. Colors follow Fortnite item rarity: gray, green, blue, purple, gold.
 const RANKS = [
-  { name: "Beginner", color: "#ece0a4" },
-  { name: "Novice", color: "#e0a83a" },
-  { name: "Intermediate", color: "#d2682a" },
-  { name: "Advanced", color: "#c42f4b" },
-  { name: "Elite", color: "#a765d6" },
+  { name: "Beginner", color: "#b9bcc0" },
+  { name: "Novice", color: "#4fbf45" },
+  { name: "Intermediate", color: "#3fa4f0" },
+  { name: "Advanced", color: "#b055ea" },
+  { name: "Elite", color: "#f5b82e" },
 ];
 
 const SKILLS = [

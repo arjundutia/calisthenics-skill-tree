@@ -27,13 +27,13 @@ Then open <http://localhost:8000>. On Windows, use `python` instead of `python3`
 - **Click a skill** to grow the skills that follow it. The side panel shows a picture, how to do it, and what else each next skill needs.
 - **Click off it** (on another skill, on the bare ground, or on the skill again) and it folds away, unless you've marked it as done. Done skills stay open until you've done everything they lead to.
 - **The small knots** are skills you haven't opened yet. Hover to see a name, or click one to grow the path to it.
-- **The rim shows difficulty:** straw is Beginner, then honey, rust, berry, and heather purple for Elite. Open a skill to see its exact rank from 1 to 10.
+- **The rim shows difficulty:** the colors follow Fortnite item rarity: gray for Beginner, green for Novice, blue for Intermediate, purple for Advanced, and gold for Elite. Open a skill to see its exact rank from 1 to 10.
 - **The wood shows your progress:** faded, see-through wood needs earlier skills, pale fresh-cut wood is ready to train, and solid moss with a sprout on top means you can do it.
 - **Finished skills tidy themselves away.** Once you've done everything a skill leads to, it shrinks to a small mossy knot. **Show whole web** brings them all back.
 - **Dashed lines** join skills that help each other without being required, such as the bar and ring muscle-up. The side panel says why under "Helps with".
 - **I can do this** marks a skill as done, along with everything before it. The side panel has one tab for what you are ready to train and one for what you have done. The sort button in either tab switches both between easiest first and hardest first. Progress is saved in your browser.
 - **Find a skill** jumps to any skill and opens the path to it.
-- **Click a section name**, such as Legs or Pull, to zoom to that part of the web. Its color is your level there: the difficulty color of the hardest skill you've done in it, or gray if you haven't done any.
+- **Click a section name**, such as Legs or Pull, to zoom to that part of the web. Its color is your level there: the difficulty color of the hardest skill you've done in it, or faded brown if you haven't done any.
 - **The Muscles tab** colors a body diagram by how far you've come: each muscle takes the difficulty color of the hardest skill you've done with it. Muscles that only help in a skill count two levels lower. Click a muscle to see what to train for it. Each skill's page also shows the muscles it works.
 - **My progress** centers the map on the skills you've marked as done and what grows from them.
 - **Show whole web** opens everything at once, finished skills included. Click it again to fold it back up. Neither moves the view. **See all** zooms out to fit it. **Start here**, on the stump, takes you back to the middle.
