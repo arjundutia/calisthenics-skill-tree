@@ -31,8 +31,6 @@ h1 { margin: 0 auto 0 0; font-size: 33px; line-height: 1.05; }
 #progress { margin: 0; white-space: nowrap; }
 #toggle-all, .mark { border: 2px solid var(--sprout); border-radius: 6px; background: var(--moss); color: #fff; font-weight: 700; }
 #toggle-all { padding: 6px 14px; white-space: nowrap; }
-#toggle-tidy { padding: 6px 14px; white-space: nowrap; border: 2px solid var(--sprout); border-radius: 6px; background: none; font-weight: 700; }
-#toggle-tidy:hover { background: rgb(77 101 38 / .45); }
 #toggle-all:hover, .mark:hover { background: #3f541e; }
 
 main { flex: 1; display: flex; min-height: 0; }
@@ -154,7 +152,7 @@ main { flex: 1; display: flex; min-height: 0; }
   #search { order: 3; flex: 1 1 150px; }
   #forest::after { box-shadow: inset 0 0 50px 8px rgb(12 8 4 / .7); }
   #search-input { width: 100%; }
-  #toggle-all, #toggle-tidy { order: 4; padding: 5px 10px; }
+  #toggle-all { order: 4; padding: 5px 10px; }
   main { flex-direction: column; }
   #panel { width: 100%; height: 44%; padding: 18px; border-left: 0; border-top: 3px solid var(--moss); }
   #panel h2 { font-size: 34px; }

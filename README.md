@@ -25,16 +25,16 @@ Then open <http://localhost:8000>. On Windows, use `python` instead of `python3`
 ## Use it
 
 - **Click a skill** to grow the skills that follow it. The side panel shows a picture, how to do it, and what else each next skill needs.
-- **Click off it** (on another skill, on the bare ground, or on the skill again) and it folds away, unless you've marked it as done. Done skills stay open.
+- **Click off it** (on another skill, on the bare ground, or on the skill again) and it folds away, unless you've marked it as done. Done skills stay open until you've done everything they lead to.
 - **The small knots** are skills you haven't opened yet. Hover to see a name, or click one to grow the path to it.
 - **The rim shows difficulty:** straw is Beginner, then honey, rust, berry, and heather purple for Elite. Open a skill to see its exact rank from 1 to 10.
 - **The wood shows your progress:** faded, see-through wood needs earlier skills, pale fresh-cut wood is ready to train, and solid moss with a sprout on top means you can do it.
-- **Collapse previous skills** shrinks a skill to a small mossy knot once you've done everything it leads to. The button appears after you mark your first skill, and your choice is saved.
+- **Finished skills tidy themselves away.** Once you've done everything a skill leads to, it shrinks to a small mossy knot. **Show whole web** brings them all back.
 - **Dashed lines** join skills that help each other without being required, such as the bar and ring muscle-up. The side panel says why under "Helps with".
 - **I can do this** marks a skill as done, along with everything before it. The start list then shows what you are ready to train. Progress is saved in your browser.
 - **Find a skill** jumps to any skill and opens the path to it.
 - **My progress** centers the map on the skills you've marked as done and what grows from them.
-- **Show whole web** opens everything at once. **Start here**, on the stump, takes you back to the middle.
+- **Show whole web** opens everything at once, finished skills included, without moving the view. **See all** zooms out to fit it. **Start here**, on the stump, takes you back to the middle.
 - Drag to move, scroll or pinch to zoom, press Esc to deselect.
 - Each skill has its own link, such as `index.html#muscle-up`.
 

@@ -9,7 +9,6 @@
 
   // ---------- state ----------
   let showAll = false; // the whole web is open
-  let tidy = loadTidy(); // finished skills are shrunk to knots
   let selected = null;
   let done = new Set(load());
 
@@ -19,9 +18,6 @@
   }
   function save() {
     try { localStorage.setItem(STORE, JSON.stringify([...done])); } catch { /* private mode: progress lasts until reload */ }
-  }
-  function loadTidy() {
-    try { return localStorage.getItem(`${STORE}:tidy`) === "1"; } catch { return false; }
   }
   const rank = (s) => RANKS[Math.ceil(s.level / 2) - 1];
   const rankKey = `<span class="ranks-row">${RANKS.map((r) => `<span><i class="rim" style="--rank:${r.color}"></i>${r.name}</span>`).join("")}</span>`;
@@ -160,7 +156,8 @@
     const next = new Set(selected ? unlocks.get(selected) : []);
     const related = new Set(selected ? graph.related(selected) : []);
     world.classList.toggle("focused", !!selected);
-    const tucked = new Set(SKILLS.map((s) => s.id).filter((id) => tidy && graph.finished(done, id)
+    // Finished skills shrink to a knot, unless the whole web is open.
+    const tucked = new Set(SKILLS.map((s) => s.id).filter((id) => !showAll && graph.finished(done, id)
       && id !== selected && !next.has(id) && !related.has(id)));
     const openIds = new Set();
     for (const s of SKILLS) {
@@ -188,8 +185,6 @@
       t.el.setAttribute("class", `thread${seen ? " seen" : ""}${on ? " on" : ""}`);
     }
     $("progress").textContent = `${done.size} of ${SKILLS.length} skills done`;
-    $("toggle-tidy").hidden = !done.size;
-    $("toggle-tidy").textContent = tidy ? "Show previous skills" : "Collapse previous skills";
     $("toggle-all").textContent = showAll ? "Fold it back up" : "Show whole web";
   }
 
@@ -296,7 +291,7 @@
       panel.innerHTML = `
         <h2>${done.size ? "What to train next" : "Pick a starting point"}</h2>
         <p>Click a skill to grow the skills that follow it. Click off it and they fold away.</p>
-        <p>Mark what you can already do. It grows moss and stays open. Fresh-cut wood shows what you are ready for.</p>
+        <p>Mark what you can already do. It grows moss, and shrinks to a small knot once you can do everything it leads to. Fresh-cut wood shows what you are ready for.</p>
         <div class="panel-ranks"><h3>Rim color shows difficulty</h3>${rankKey}<p class="soft"><i class="dashes"></i> A dashed line means one skill helps with another.</p></div>
         <h3>${done.size ? "Ready to train" : "No earlier skills needed"}</h3>
         <ul>${ready.map((s) => row(s.id)).join("")}</ul>
@@ -358,17 +353,9 @@
   $("toggle-all").addEventListener("click", () => {
     showAll = !showAll;
     deselect();
-    moveTo(showAll ? all() : mine());
+    if (!showAll) moveTo(mine()); // opening the whole web leaves the view where it is
   });
 
-  $("toggle-tidy").addEventListener("click", () => {
-    if (!tidy && !SKILLS.some((s) => graph.finished(done, s.id))) {
-      return toast("Nothing to collapse yet. A skill collapses once you've done everything it leads to");
-    }
-    tidy = !tidy;
-    try { localStorage.setItem(`${STORE}:tidy`, tidy ? "1" : "0"); } catch { /* lasts until reload */ }
-    paint();
-  });
 
   // ---------- pan and zoom ----------
   const pointers = new Map();
