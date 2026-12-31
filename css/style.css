@@ -107,6 +107,13 @@ main { flex: 1; display: flex; min-height: 0; }
 #zoom button + button { border-left: 2px solid var(--groove); }
 #zoom button:hover { background: var(--moss); }
 #zoom button:focus-visible { outline-offset: -4px; }
+/* A handle on the edge between the map and the side panel. */
+#toggle-panel { position: absolute; z-index: 1; right: 0; top: 50%; translate: 0 -50%; display: flex; align-items: center; gap: 8px; padding: 22px 8px; border: 2px solid var(--groove); border-right: 0; border-radius: 10px 0 0 10px; background: var(--plank); font-weight: 700; }
+#toggle-panel:hover { background: var(--moss); }
+#toggle-panel svg { width: 12px; height: 20px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.no-panel #panel { display: none; }
+.no-panel #toggle-panel svg { rotate: 180deg; }
+
 #legend { position: absolute; z-index: 1; left: 16px; bottom: 16px; max-width: min(580px, 100% - 32px); display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 6px 14px; list-style: none; background: var(--plank); border: 2px solid var(--groove); border-radius: 6px; font-size: 16px; }
 #legend li { display: flex; align-items: center; gap: 7px; }
 .key { width: 24px; height: 24px; background: center / contain no-repeat; }
@@ -158,5 +165,8 @@ main { flex: 1; display: flex; min-height: 0; }
   #panel h2 { font-size: 34px; }
   #legend { display: none; }
   #zoom { right: 10px; bottom: 10px; }
+  #toggle-panel { right: auto; left: 10px; top: auto; bottom: 0; translate: none; padding: 6px 10px; border: 2px solid var(--groove); border-bottom: 0; border-radius: 10px 10px 0 0; }
+  #toggle-panel svg { width: 10px; rotate: 90deg; }
+  .no-panel #toggle-panel svg { rotate: -90deg; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

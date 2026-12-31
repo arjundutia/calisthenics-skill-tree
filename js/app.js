@@ -287,7 +287,7 @@
 
   function renderPanel() {
     if (!selected) {
-      const ready = SKILLS.filter((s) => isReady(s.id));
+      const ready = SKILLS.filter((s) => isReady(s.id)).sort((a, b) => a.level - b.level); // easiest first
       panel.innerHTML = `
         <h2>${done.size ? "What to train next" : "Pick a starting point"}</h2>
         <p>Click a skill to grow the skills that follow it. Click off it and they fold away.</p>
@@ -356,12 +356,26 @@
   });
 
 
+  /* Hide or show the side panel. The map keeps its place and just gains or gives up room. */
+  function setPanel(on) {
+    document.body.classList.toggle("no-panel", !on);
+    const label = on ? "Hide details" : "Show details";
+    $("toggle-panel").title = label;
+    $("toggle-panel").setAttribute("aria-label", label);
+    $("toggle-panel").setAttribute("aria-expanded", on);
+  }
+  $("toggle-panel").addEventListener("click", () => {
+    const on = document.body.classList.contains("no-panel");
+    setPanel(on);
+    try { localStorage.setItem(`${STORE}:panel`, on ? "1" : "0"); } catch { /* lasts until reload */ }
+  });
+
   // ---------- pan and zoom ----------
   const pointers = new Map();
   let dragged = false, startAt = null;
   const local = (e) => { const r = forest.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   forest.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("#zoom")) return;
+    if (e.target.closest("#zoom, #toggle-panel")) return;
     pointers.set(e.pointerId, local(e));
     document.body.classList.add("panning");
     if (pointers.size === 1) { dragged = false; startAt = local(e); }
@@ -402,7 +416,7 @@
   });
 
   forest.addEventListener("click", (e) => {
-    if (selected && !dragged && !e.target.closest(".node, #zoom, #legend")) deselect();
+    if (selected && !dragged && !e.target.closest(".node, #zoom, #legend, #toggle-panel")) deselect();
   });
 
   // The browser may scroll the map to a focused skill; undo that and move the camera instead.
@@ -425,6 +439,9 @@
   }
 
   // ---------- start ----------
+  let panelOn = true;
+  try { panelOn = localStorage.getItem(`${STORE}:panel`) !== "0"; } catch { /* keep it open */ }
+  setPanel(panelOn);
   renderPanel();
   paint();
   setCam(home());
