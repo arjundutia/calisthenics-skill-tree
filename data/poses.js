@@ -109,7 +109,7 @@ const POSES = (() => {
     "adv-tuck-back-lever": { ...backLever, l: dir(-94, 178), pin: ["hand", 168, 62], gear: [["bar", 168, 62]] },
     "straddle-back-lever": { ...backLever, l: [dir(193), dir(165)] },
     "back-lever": backLever,
-    "vertical-flag": { ...flag, t: -112, a: [to(100, 112, 1), to(106, 198, 1)], l: [dir(74), dir(74)], pin: ["shoulder", 150, 166], gear: [["pole", 100]] },
+    "vertical-flag": { ...flag, t: -112, a: [to(100, 112, 1), to(101, 196, 1)], l: [dir(74), dir(74)], pin: ["shoulder", 145, 166], gear: [["pole", 100]] },
     "tuck-flag": { ...flag, t: -150, a: [to(82, 78, 1), to(82, 154, 1)], l: dir(-20, 100), pin: ["shoulder", 134, 127], arrow: [246, 70, 262, 132, -0.25] },
     "one-knee-flag": { ...flag, l: [dir(0), dir(-52, 165)] },
     "straddle-flag": { ...flag, l: [dir(24), dir(-24)] },
@@ -131,7 +131,7 @@ const POSES = (() => {
     "dragon-flag": { t: 205, head: -21, a: to(66, F - 50, -1), l: dir(25), pin: ["shoulder", 104, F - 58], gear: [["box", 56, 92, 45]], arrow: [206, 34, 250, 76, -0.2] },
     "knee-raise": { t: 90, a: dir(90), l: dir(28, -92), pin: ["hand", 145, 22], gear: [["bar", 145, 22]], from: { l: dir(-88) }, arrow: [206, 200, 214, 146, 0.2] },
     "leg-raise": { t: 92, a: dir(88), l: dir(4), pin: ["hand", 130, 22], gear: [["bar", 130, 22]], from: { l: dir(-88) }, arrow: [192, 206, 236, 150, 0.25] },
-    "windshield-wiper": { front: true, t: -112, a: [to(125, 88, 1), to(179, 88, 1)], l: dir(58), pin: ["shoulder", 152, 146], gear: [["barFront", 92]], legsOver: true, from: { t: -68, a: [to(179, 88, 1), to(125, 88, 1)].reverse(), l: dir(122) }, arrow: [122, 24, 180, 24, -0.14] },
+    "windshield-wiper": { front: true, t: -112, a: [to(125, 88, 1), to(176, 88, 1)], l: dir(58), pin: ["shoulder", 152, 142], gear: [["barFront", 92]], legsOver: true, from: { t: -68, a: [to(176, 88, 1), to(125, 88, 1)].reverse(), l: dir(122) }, arrow: [122, 24, 180, 24, -0.14] },
 
     // Legs
     squat: { t: 60, a: dir(4), l: dir(16, -112, 0), pin: ["foot", 148, F - 4], from: { ...stand, a: dir(-85) }, arrow: [232, 92, 232, 140, 0] },

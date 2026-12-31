@@ -8,6 +8,9 @@ const VIEW = { w: 320, h: 250, floor: 230 };
 const BONE = { torso: 50, head: 25, upper: 30, fore: 31, thigh: 42, shin: 42, foot: 13 };
 
 const drawFigure = (() => {
+  // Shoulder width to waist width is the golden ratio.
+  const SHOULDER = 23.5, WAIST = SHOULDER / ((1 + Math.sqrt(5)) / 2);
+
   const rad = (d) => (d * Math.PI) / 180;
   const go = (p, deg, len) => [p[0] + Math.cos(rad(deg)) * len, p[1] - Math.sin(rad(deg)) * len];
   const n1 = (v) => Math.round(v * 10) / 10;
@@ -26,7 +29,7 @@ const drawFigure = (() => {
     const scale = p.short || {}, T = BONE.torso * (scale.torso || 1), L = scale.leg || 1;
     const build = (hip) => {
       const sh = go(hip, p.t, T);
-      const across = p.front ? [15, 8] : [0, 0]; // shoulders and hips have width only from the front
+      const across = p.front ? [SHOULDER - 7.6, 8] : [0, 0]; // shoulders and hips have width only from the front
       const spread = (c, w, i) => go(c, p.t + 90, w * (i ? 1 : -1));
       const arms = side(p.a).map((a, i) => {
         const root = spread(sh, across[0], i);
@@ -58,29 +61,40 @@ const drawFigure = (() => {
     const pt = (p, r) => `${n1(p[0] + nx * r)} ${n1(p[1] + ny * r)}`;
     return `<path class="${cls}" d="M${pt(a, ra)}L${pt(b, rb)}A${rb} ${rb} 0 0 0 ${pt(b, -rb)}L${pt(a, -ra)}A${ra} ${ra} 0 0 0 ${pt(a, ra)}Z"/>`;
   }
+  /* A limb with some muscle on it: `rm` is how thick it is halfway along. */
+  function limb(a, b, ra, rm, rb, cls, at = 0.5) {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
+    const pt = (d, r) => `${n1(a[0] + ux * d - uy * r)} ${n1(a[1] + uy * d + ux * r)}`;
+    const c = 2 * rm - (ra + rb) / 2;
+    return `<path class="${cls}" d="M${pt(0, ra)}Q${pt(len * at, c)} ${pt(len, rb)}A${rb} ${rb} 0 0 0 ${pt(len, -rb)}Q${pt(len * at, -c)} ${pt(0, -ra)}A${ra} ${ra} 0 0 0 ${pt(0, ra)}Z"/>`;
+  }
   const ball = (p, r, cls) => `<circle class="${cls}" cx="${n1(p[0])}" cy="${n1(p[1])}" r="${r}"/>`;
 
   function body(p) {
     const s = solve(p), far = p.front ? "" : " far", out = [];
-    const arm = ([a, b, c], f) => bone(a, b, 6.4, 4.8, `wood${f}`) + bone(b, c, 4.8, 3.4, `wood${f}`) + ball(b, 4.6, `joint${f}`) + ball(c, 4.4, `wood${f}`);
-    const leg = ([a, b, c, d], f) => bone(b, c, 6.4, 4, `wood${f}`) + bone(c, d, 3.8, 2.8, `wood${f}`)
-      + bone(a, b, 9, 6.6, `wood${f}`) + bone(a, [a[0] + (b[0] - a[0]) * 0.55, a[1] + (b[1] - a[1]) * 0.55], 9.8, 8.6, `cloth${f}`) + ball(b, 5.6, `joint${f}`);
+    const arm = ([a, b, c], f) => limb(b, c, 4.2, 5.6, 2.9, `wood${f}`, 0.32) + limb(a, b, 6.4, 6.3, 4.2, `wood${f}`) + ball(a, 7.6, `wood${f}`) + ball(b, 4, `joint${f}`) + ball(c, 4.2, `wood${f}`);
+    const leg = ([a, b, c, d], f) => bone(c, d, 3.8, 2.8, `wood${f}`) + limb(b, c, 5.4, 7, 3.3, `wood${f}`, 0.32)
+      + limb(a, b, 9.4, 9.2, 5.6, `wood${f}`) + limb(a, [a[0] + (b[0] - a[0]) * 0.5, a[1] + (b[1] - a[1]) * 0.5], 10, 10.2, 9.2, `cloth${f}`) + ball(b, 5, `joint${f}`);
     // Nudge the far limbs so they show behind the near ones when both do the same thing.
     const nudge = (g) => (p.front ? g : `<g transform="translate(5 -3)">${g}</g>`);
-    out.push(nudge((p.armsBack && !p.front ? "" : arm(s.arms[1], far)) + leg(s.legs[1], far)));
+    out.push(nudge((p.front ? "" : arm(s.arms[1], far)) + leg(s.legs[1], far)));
+    // A point on the torso: how far down from the shoulders (0 to 1), and how far out to one side.
+    const len = Math.hypot(s.hip[0] - s.sh[0], s.hip[1] - s.sh[1]);
+    const on = (down, out) => { const q = go(go(s.sh, p.t + 180, len * down), p.t + 90, out); return `${n1(q[0])} ${n1(q[1])}`; };
+    const face = p.flip ? 1 : -1; // which side the chest is on, seen from the side
     const trunk = p.front
-      ? (() => {
-        const w = (c, deg, r) => go(c, p.t + deg, r), q = [w(s.sh, 90, 18), w(s.sh, -90, 18), w(s.hip, -90, 12), w(s.hip, 90, 12)];
-        return `<path class="wood" stroke-linejoin="round" d="M${q.map((v) => `${n1(v[0])} ${n1(v[1])}`).join("L")}Z"/>${bone(go(s.hip, p.t + 90, 6), go(s.hip, p.t - 90, 6), 9, 9, "cloth")}`;
-      })()
-      : bone(s.sh, s.hip, 12, 9.4, "wood") + ball(s.hip, 9.8, "cloth");
-    const neck = bone(s.sh, go(s.sh, s.face, 17), 5, 4.4, "wood");
+      ? `<path class="wood" stroke-linejoin="round" d="M${on(-0.12, 6)}Q${on(-0.06, 13)} ${on(0, 17)}Q${on(0.22, 22)} ${on(0.42, 18)}Q${on(0.6, WAIST)} ${on(0.72, WAIST)}Q${on(0.9, WAIST)} ${on(1, 15.5)}L${on(1, -15.5)}Q${on(0.9, -WAIST)} ${on(0.72, -WAIST)}Q${on(0.6, -WAIST)} ${on(0.42, -18)}Q${on(0.22, -22)} ${on(0, -17)}Q${on(-0.06, -13)} ${on(-0.12, -6)}Z"/>`
+        + `<path class="grain" d="M${on(0.32, 14)}Q${on(0.42, 6)} ${on(0.32, 0)}Q${on(0.42, -6)} ${on(0.32, -14)}M${on(0.06, 0)}L${on(0.8, 0)}M${on(0.5, 6)}L${on(0.5, -6)}M${on(0.64, 6)}L${on(0.64, -6)}"/>`
+        + bone(go(s.hip, p.t + 90, 7), go(s.hip, p.t - 90, 7), 9.5, 9.5, "cloth")
+      : `<path class="wood" stroke-linejoin="round" d="M${on(-0.16, 5 * face)}Q${on(-0.08, 9 * face)} ${on(0.08, 11.5 * face)}Q${on(0.24, 15.5 * face)} ${on(0.42, 10.5 * face)}Q${on(0.6, 7 * face)} ${on(0.76, 7.4 * face)}L${on(1, 9 * face)}L${on(1, -9 * face)}Q${on(0.8, -6 * face)} ${on(0.66, -6.4 * face)}Q${on(0.36, -10.5 * face)} ${on(0.12, -11 * face)}Q${on(-0.06, -10 * face)} ${on(-0.16, -5 * face)}Z"/>`
+        + `<path class="grain" d="M${on(0.36, 11 * face)}Q${on(0.4, 6 * face)} ${on(0.3, 3 * face)}"/>` + ball(s.hip, 9.8, "cloth");
+    const neck = bone(s.sh, go(s.sh, s.face, 17), 5.4, 4.2, "wood");
     const [hx, hy] = s.head;
     const head = `<g transform="translate(${n1(hx)} ${n1(hy)}) rotate(${n1(90 - s.face)})">`
       + (p.front ? "" : `<path class="wood" d="M${7 * (p.flip ? -1 : 1)} -3l${5 * (p.flip ? -1 : 1)} 5l${-6 * (p.flip ? -1 : 1)} 2Z"/>`)
-      + `<ellipse class="wood" rx="8.6" ry="11"/><path class="grain" d="M-4 -5Q0 -8 4 -5M-5 0Q0 -4 5 0"/></g>`;
+      + `<ellipse class="wood" rx="8" ry="10.6"/><path class="grain" d="M-4 -5Q0 -8 4 -5M-5 0Q0 -4 5 0"/></g>`;
     const legs = p.front ? leg(s.legs[0], "") : leg(s.legs[0], "");
-    const armNear = arm(s.arms[0], "");
+    const armNear = (p.front ? arm(s.arms[1], "") : "") + arm(s.arms[0], "");
     out.push(...(p.legsOver ? [neck, head, trunk, armNear, legs] : [legs, neck, head, trunk, armNear]));
     return out.join("");
   }

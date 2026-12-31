@@ -188,6 +188,7 @@ summary { width: max-content; color: var(--sprout); font-weight: 700; cursor: po
 .body .wood { fill: #7d6545; stroke: #1b1109; stroke-width: 1.6; }
 .body .fill { fill: #7d6545; }
 .body .grain { fill: none; stroke: #1b1109; stroke-width: 1; opacity: .5; }
+.body .cut { fill: none; stroke: #1b1109; stroke-width: .9; stroke-linecap: round; opacity: .5; pointer-events: none; }
 .body .plate { stroke: #1b1109; stroke-width: 1.1; stroke-linejoin: round; transition: fill .4s; }
 #tab-panel .plate { cursor: pointer; }
 #tab-panel .plate:hover { filter: brightness(1.25); }
