@@ -40,9 +40,26 @@
   };
   const smooth = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("");
 
+  /* The stretch of a curve outside the circles at both ends. Circles can be see-through,
+     so nothing should run underneath them. */
+  function between(on, a, b, ra, rb) {
+    let t0 = 0, t1 = 1;
+    while (t0 < 0.48 && Math.hypot(on(t0).x - a.x, on(t0).y - a.y) < ra) t0 += 0.01;
+    while (t1 > 0.52 && Math.hypot(on(t1).x - b.x, on(t1).y - b.y) < rb) t1 -= 0.01;
+    return [t0, t1];
+  }
+  const KNOT = 0.36; // size of a closed skill, as in style.css
+  function thinLine(e, openIds) {
+    const a = at(e.from), b = at(e.to), on = curve(a, b, e.bend);
+    const size = (id, p) => (!id || openIds.has(id) ? p.r : p.r * KNOT) - 1;
+    const [t0, t1] = between(on, a, b, size(e.from, a), size(e.to, b));
+    return smooth(Array.from({ length: 17 }, (_, i) => { const p = on(t0 + ((t1 - t0) * i) / 16); return [p.x, p.y]; }));
+  }
+
   /* A root is a filled shape along a curve: thick at the older end, thin at the newer, a bit lumpy. */
   function rootShape(a, b, bend, w0, w1, seed) {
-    const on = curve(a, b, bend), left = [], right = [], mossTop = [], mossLow = [], leaves = [];
+    const full = curve(a, b, bend), [t0, t1] = between(full, a, b, a.r - 5, b.r - 5);
+    const on = (t) => full(t0 + (t1 - t0) * t), left = [], right = [], mossTop = [], mossLow = [], leaves = [];
     const N = 26;
     for (let i = 0; i <= N; i++) {
       const t = i / N, p = on(t), q = on(Math.min(1, t + 0.01)), o = on(Math.max(0, t - 0.01));
@@ -66,28 +83,27 @@
   const links = web.edges.map((e, i) => {
     const a = at(e.from), b = at(e.to), d = e.from ? depth.get(e.from) + 1 : 0;
     const shape = rootShape(a, b, e.bend, Math.max(9, 24 - d * 2.2), Math.max(6, 16 - d * 1.5), i * 1.3);
-    const mid = curve(a, b, e.bend)(0.5), cx = 2 * mid.x - (a.x + b.x) / 2, cy = 2 * mid.y - (a.y + b.y) / 2;
     const el = svg("g", { class: "link" });
     const thick = svg("g", { class: "thick" }), leaves = svg("g", { class: "leaves" });
     thick.append(svg("path", { class: "root", d: shape.body }), svg("path", { class: "fuzz", d: shape.moss }));
     for (const t of shape.leaves) leaves.append(svg("path", { class: "leaf", d: "M0 0Q9 -10 24 0Q9 10 0 0Z", transform: t }));
-    el.append(svg("path", { class: "rootlet", d: `M${a.x} ${a.y}Q${cx} ${cy} ${b.x} ${b.y}` }), thick, leaves);
-    return { ...e, el };
+    const rootlet = svg("path", { class: "rootlet" });
+    el.append(rootlet, thick, leaves);
+    return { ...e, el, rootlet };
   });
   const byDepth = (id) => (id ? depth.get(id) : -1);
   [...links].sort((a, b) => byDepth(b.from) - byDepth(a.from)).forEach((l) => $("roots").append(l.el));
 
   // "Helps with" links: dashed threads lying over the roots.
   const threads = web.helpEdges.map((e) => {
-    const a = at(e.from), b = at(e.to), mid = curve(a, b, e.bend)(0.5);
-    const d = `M${a.x} ${a.y}Q${2 * mid.x - (a.x + b.x) / 2} ${2 * mid.y - (a.y + b.y) / 2} ${b.x} ${b.y}`;
     const el = svg("g", { class: "thread" });
-    el.append(svg("path", { class: "under", d }), svg("path", { class: "dash", d }));
+    el.append(svg("path", { class: "under" }), svg("path", { class: "dash" }));
     $("roots").append(el);
     return { ...e, el };
   });
 
   const els = new Map();
+  const SPROUT = `<svg class="sprout" viewBox="-16 -20 32 22" aria-hidden="true"><path d="M0 1V-6"/><path d="M0 -5Q-14 -4 -14 -17Q0 -17 0 -5Z"/><path d="M0 -5Q14 -4 14 -17Q0 -17 0 -5Z"/></svg>`;
   function makeNode(p, name, classes, size) {
     const b = document.createElement("button");
     b.type = "button";
@@ -96,6 +112,7 @@
     const label = document.createElement("span");
     label.textContent = name.replace(/-up/g, "-\u2060up"); // keep "push-up" on one line
     b.append(label);
+    if (classes === "node") b.insertAdjacentHTML("beforeend", SPROUT);
     return b;
   }
   const stump = makeNode(STUMP, "Start here", "node stump", 32);
@@ -143,10 +160,12 @@
     world.classList.toggle("focused", !!selected);
     const tucked = new Set(SKILLS.map((s) => s.id).filter((id) => tidy && graph.finished(done, id)
       && id !== selected && !next.has(id) && !related.has(id)));
+    const openIds = new Set();
     for (const s of SKILLS) {
       const el = els.get(s.id), st = status(s.id), grown = (showAll || shown.has(s.id)) && !tucked.has(s.id);
       const on = { alt: el.dataset.alt, bud: !grown, selected: s.id === selected, trail: trail.has(s.id), next: next.has(s.id), related: related.has(s.id) };
       el.className = ["node", st, ...Object.keys(on).filter((k) => on[k])].join(" ");
+      if (grown) openIds.add(s.id);
       el.tabIndex = grown ? 0 : -1;
       el.title = grown ? "" : `${s.name} (${s.level}/10)`;
       const words = { done: "you can do it", ready: "ready to train", later: "needs earlier skills" }[st];
@@ -156,9 +175,12 @@
     for (const l of links) {
       const isTrail = selected && (l.to === selected || trail.has(l.to));
       const grown = (showAll || isTrail || !l.from || open.has(l.from)) && !tucked.has(l.from) && !tucked.has(l.to);
-      l.el.setAttribute("class", `link${grown ? " grown" : ""}${l.from && l.from === selected ? " next" : isTrail ? " trail" : ""}`);
+      l.el.setAttribute("class", `link${done.has(l.to) ? " earned" : ""}${grown ? " grown" : ""}${l.from && l.from === selected ? " next" : isTrail ? " trail" : ""}`);
     }
+    for (const l of links) l.rootlet.setAttribute("d", thinLine(l, openIds));
     for (const t of threads) {
+      const d = thinLine(t, openIds);
+      for (const path of t.el.children) path.setAttribute("d", d);
       const on = selected && (t.from === selected || t.to === selected);
       const seen = (showAll || (shown.has(t.from) && shown.has(t.to))) && !tucked.has(t.from) && !tucked.has(t.to);
       t.el.setAttribute("class", `thread${seen ? " seen" : ""}${on ? " on" : ""}`);

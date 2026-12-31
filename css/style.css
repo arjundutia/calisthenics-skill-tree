@@ -3,7 +3,7 @@
 @font-face { font-family: Alegreya; font-weight: 700; src: url(../fonts/alegreya-latin-700-normal.woff2) format("woff2"); }
 
 /* An old forest floor. The state of a skill is its material:
-   weathered wood = not yet, fresh-cut wood = ready to train, moss = you can do it. */
+   faded wood = not yet, pale fresh-cut wood = ready to train, solid moss = you can do it. */
 :root {
   --bark: #1a120b;
   --plank: #2a1f14;
@@ -44,16 +44,19 @@ main { flex: 1; display: flex; min-height: 0; }
 
 /* Each link is a thin rootlet until the skill before it is opened, then a full root. */
 .rootlet { fill: none; stroke: #6d5636; stroke-width: 3; opacity: .55; transition: opacity .4s; }
-.root { fill: #5f4526; stroke: #150d06; stroke-width: 2.5; }
-.fuzz { fill: #5d7a2c; }
+.root { fill: #cdbf9e; stroke: #cdbf9e; stroke-width: 1; opacity: .34; }
+.fuzz { fill: #5d7a2c; opacity: 0; }
+.link.earned .root { fill: #6b4c28; stroke: #150d06; stroke-width: 2.5; opacity: 1; }
+.link.earned .fuzz { fill: #6f9431; opacity: 1; }
 .leaf { fill: #a9c25d; stroke: #2c3d12; stroke-width: 1.5; }
 .link .thick, .link .leaves { opacity: 0; transition: opacity .45s; }
 .link.grown .thick { opacity: 1; }
 .link.grown .rootlet { opacity: 0; }
 .focused .link:not(.trail, .next) { opacity: .38; }
 .link.trail:not(.grown) .rootlet { opacity: 1; stroke: #a98450; stroke-width: 5; }
-.link.trail .root { fill: #8a6637; }
-.link.next .root { fill: #7d9a3d; }
+.link.trail .root { opacity: .7; }
+.link.trail.earned .root { fill: #8a6637; opacity: 1; }
+.link.next .root, .link.next.earned .root { fill: #7d9a3d; stroke: #150d06; stroke-width: 2.5; opacity: 1; }
 .link.next .leaves { opacity: 1; }
 
 /* Threads mark skills that help each other without being required. */
@@ -76,7 +79,12 @@ main { flex: 1; display: flex; min-height: 0; }
 /* The rim is colored by difficulty. Closed skills are nearly all rim, so the colors still read from afar. */
 .node[data-id]::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 6px solid var(--rank); box-shadow: inset 0 0 0 2px rgb(18 12 6 / .75), 0 0 0 1.5px rgb(18 12 6 / .75); transition: border-width .3s; -webkit-mask: var(--worn) center / 100% 100%; mask: var(--worn) center / 100% 100%; }
 .node.bud::before { border-width: 20px; }
-.node.later { color: #f0e8cc; background-image: url(../img/old-1.webp); }
+.node[data-id]:not(.done)::before { opacity: .62; }
+.node.done:not(.bud)::before { border-width: 8px; }
+.node.done:not(.selected, .next) { box-shadow: 0 0 22px 7px rgb(150 190 70 / .5); }
+.sprout { display: none; position: absolute; z-index: 1; left: 50%; top: -17px; width: 36px; translate: -50% 0; fill: #b9d85f; stroke: #1c2a10; stroke-width: 2; stroke-linejoin: round; }
+.node.done:not(.bud) .sprout { display: block; }
+.node.later { color: #f6f0dc; text-shadow: 0 1px 4px #120c06, 0 0 8px #120c06; background-image: url(../img/old-1.webp); }
 .node.later.alt { background-image: url(../img/old-2.webp); }
 .node.ready { color: var(--ink); background-image: url(../img/fresh-1.webp); }
 .node.ready.alt { background-image: url(../img/fresh-2.webp); }

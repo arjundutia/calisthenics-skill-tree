@@ -67,7 +67,7 @@ def plank():
     save(ramp(grain, "#21180f", "#2a1f14", "#302417") * light(grain, 0.35), "plank", quality=60)
 
 
-def disc(name, stops, moss=0.0, rings=11):
+def disc(name, stops, moss=0.0, rings=11, opacity=1.0):
     """A slice of a branch: growth rings, a few cracks, a bark rim, optional moss."""
     n = 288
     y, x = np.mgrid[:n, :n] - (n - 1) / 2
@@ -93,7 +93,7 @@ def disc(name, stops, moss=0.0, rings=11):
     green, tuft = moss_color(n, n)  # every rim carries a little moss
     cling = (step(noise(n, n, 20, 20), 0.5, 0.68) * step(edge, 0.85, 0.92))[..., None]
     img = img * (1 - cling) + green * light(tuft, 1.2) * cling
-    alpha = (1 - step(edge, 0.975, 1.0)) * 255
+    alpha = (1 - step(edge, 0.975, 1.0)) * 255 * opacity
     save(np.dstack([img, alpha]), name, quality=78)
 
 
@@ -118,10 +118,11 @@ def save(img, name, quality):
 
 bark()
 plank()
-disc("fresh-1", ["#9c7642", "#c19a5f", "#d9b980"])
-disc("fresh-2", ["#96703d", "#bd955a", "#d5b47a"], rings=9)
-disc("old-1", ["#2c2116", "#46351f", "#574429"], rings=12)
-disc("old-2", ["#2a2015", "#42321e", "#524027"], rings=10)
+# Skills not done yet are pale and see-through, so the solid mossy ones stand out.
+disc("fresh-1", ["#b59c70", "#dcc9a0", "#f0e3c2"], opacity=0.8)
+disc("fresh-2", ["#b0976b", "#d8c59b", "#ecdfbd"], rings=9, opacity=0.8)
+disc("old-1", ["#948d79", "#b8b09a", "#d2cab3"], rings=12, opacity=0.34)
+disc("old-2", ["#8f8874", "#b3ab95", "#cdc5ae"], rings=10, opacity=0.34)
 disc("moss-1", ["#33431c", "#465a24"], moss=0.5)
 disc("moss-2", ["#33431c", "#465a24"], moss=0.44)
 disc("stump", ["#5d4426", "#80602f", "#977540"], rings=20)
