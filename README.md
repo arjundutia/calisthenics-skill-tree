@@ -59,8 +59,11 @@ To say that one skill makes another easier without being required, add a line to
 Then check your edit (needs [Node.js](https://nodejs.org) 18 or later):
 
 ```sh
+npm run stamp
 npm test
 ```
+
+`stamp` updates the version tags in `index.html`, so visitors get your new files instead of cached old ones.
 
 This catches a skill ranked easier than one it requires, unknown or circular prerequisites, duplicate ids, missing or broken pictures, and circles that would overlap on the map.
 
@@ -77,6 +80,7 @@ This catches a skill ranked easier than one it requires, unknown or circular pre
 | `js/graph.js` | Works out unlocks and which skills are open |
 | `js/layout.js` | Arranges the circles and roots |
 | `js/app.js` | Map, side panel, search and saved progress |
+| `tools/stamp.js` | Updates the version tags in `index.html` |
 | `tests/validate.js` | Checks the skill data |
 | `img/` | Wood, bark and moss textures |
 | `tools/make_textures.py` | Draws those textures. You only need it to change them |

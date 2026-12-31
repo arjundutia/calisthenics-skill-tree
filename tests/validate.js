@@ -56,4 +56,8 @@ placed.forEach((a, i) => {
   assert(Math.hypot(a.x, a.y) > a.r + STUMP.r, `${a.id} overlaps the stump`);
   for (const b of placed.slice(i + 1)) assert(Math.hypot(a.x - b.x, a.y - b.y) > a.r + b.r, `${a.id} and ${b.id} overlap`);
 });
+const { stamped, page } = require("../tools/stamp.js");
+const html = require("node:fs").readFileSync(page, "utf8");
+assert(html === stamped(html), "index.html points at old file versions: run `npm run stamp`");
+
 console.log(`OK: ${SKILLS.length} skills, ${SKILLS.reduce((n, s) => n + s.requires.length, 0)} links, ${HELPS.length} helps, ${graph.roots.length} starting points`);

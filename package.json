@@ -5,6 +5,7 @@
   "description": "Interactive calisthenics skill web",
   "scripts": {
     "start": "python3 -m http.server 8000",
+    "stamp": "node tools/stamp.js",
     "test": "node tests/validate.js"
   }
 }
