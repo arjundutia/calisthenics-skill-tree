@@ -34,6 +34,7 @@ Then open <http://localhost:8000>. On Windows, use `python` instead of `python3`
 - **I can do this** marks a skill as done, along with everything before it. The side panel has one tab for what you are ready to train and one for what you have done. The sort button in either tab switches both between easiest first and hardest first. Progress is saved in your browser.
 - **Find a skill** jumps to any skill and opens the path to it.
 - **Click a section name**, such as Legs or Pull, to zoom to that part of the web. Its color is your level there: the difficulty color of the hardest skill you've done in it, or gray if you haven't done any.
+- **The Muscles tab** colors a body diagram by how far you've come: each muscle takes the difficulty color of the hardest skill you've done with it. Muscles that only help in a skill count two levels lower. Click a muscle to see what to train for it. Each skill's page also shows the muscles it works.
 - **My progress** centers the map on the skills you've marked as done and what grows from them.
 - **Show whole web** opens everything at once, finished skills included. Click it again to fold it back up. Neither moves the view. **See all** zooms out to fit it. **Start here**, on the stump, takes you back to the middle.
 - **The handle on the edge of the side panel** hides or shows it, and your choice is saved.
@@ -53,7 +54,7 @@ All skills live in [`data/skills.js`](data/skills.js). To add one, copy a line a
   requires: ["push-up"], how: "Keep the rings close to your body." },
 ```
 
-Every skill also needs a picture. Add a pose under the same id in [`data/poses.js`](data/poses.js): you set the angles of the body, arms and legs, and the site draws the same wooden mannequin for it. The top of that file explains how.
+Every skill also needs its muscles, on one line in [`data/muscles.js`](data/muscles.js), and a picture. Add a pose under the same id in [`data/poses.js`](data/poses.js): you set the angles of the body, arms and legs, and the site draws the same wooden mannequin for it. The top of that file explains how.
 
 You only list what a skill `requires`. What it unlocks, where it sits and how it connects are worked out for you.
 
@@ -78,8 +79,10 @@ This catches a skill ranked easier than one it requires, unknown or circular pre
 | `css/style.css` | Styles |
 | `data/skills.js` | Skills, branches and difficulty ranks |
 | `data/helps.js` | Which skills help others without being required |
+| `data/muscles.js` | The muscles each skill works |
 | `data/poses.js` | The mannequin's pose in each picture |
 | `js/figure.js`, `css/figure.css` | Draw the pictures |
+| `js/body.js` | Draws the body diagram |
 | `js/graph.js` | Works out unlocks and which skills are open |
 | `js/layout.js` | Arranges the circles and roots |
 | `js/app.js` | Map, side panel, search and saved progress |
@@ -99,6 +102,8 @@ This catches a skill ranked easier than one it requires, unknown or circular pre
 The "helps with" links draw on [GymnasticBodies on dragon flags](https://gymnasticbodies.com/?p=77737), [Breaking Muscle on dragon flags](https://breakingmuscle.com/?p=59295), [GMB on the pistol and shrimp squat](https://gmb.io/pistol/), and [Awesome Ninja Fitness on the false grip](https://www.skool.com/awesome-ninja-fitness/false-grip-for-muscle-ups-start-building-it-now). The rest are judgment calls about skills that share a position or muscles.
 
 Coaches disagree on exact prerequisites. Some links between branches, such as back lever before iron cross, are also judgment calls.
+
+The muscle lists are a simplified summary based on how each movement works, not measurements.
 
 Difficulty ranks are this project's own estimates. They compare skills across the whole web, so your own order will differ with your build, flexibility and training background.
 

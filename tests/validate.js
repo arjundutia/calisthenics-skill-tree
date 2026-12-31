@@ -4,6 +4,7 @@ const { buildGraph } = require("../js/graph.js");
 const { POSES } = require("../data/poses.js");
 const { drawFigure, VIEW } = require("../js/figure.js");
 const { HELPS } = require("../data/helps.js");
+const { MUSCLES, SKILL_MUSCLES } = require("../data/muscles.js");
 const { layoutWeb, STUMP } = require("../js/layout.js");
 
 const graph = buildGraph(SKILLS, HELPS); // throws on unknown or circular prerequisites
@@ -25,6 +26,21 @@ HELPS.forEach(([a, b, why], i) => {
   assert(a !== b && !graph.ancestors(b).has(a) && !graph.ancestors(a).has(b), `${a} helps ${b}: already on the required path`);
   assert(!HELPS.slice(0, i).some(([c, d]) => c === a && d === b), `${a} helps ${b} is listed twice`);
 });
+
+// Every skill lists its muscles, and every muscle does the main work somewhere or helps.
+const used = new Set();
+for (const id of Object.keys(SKILL_MUSCLES)) assert(graph.byId.has(id), `Muscles for unknown skill "${id}"`);
+for (const s of SKILLS) {
+  assert(SKILL_MUSCLES[s.id], `${s.id} has no muscles in data/muscles.js`);
+  const all = [...SKILL_MUSCLES[s.id].main, ...SKILL_MUSCLES[s.id].also];
+  assert.equal(new Set(all).size, all.length, `${s.id} lists a muscle twice`);
+  for (const m of all) { assert(MUSCLES[m], `${s.id}: unknown muscle "${m}"`); used.add(m); }
+}
+for (const m of Object.keys(MUSCLES)) {
+  assert(used.has(m), `No skill uses "${m}"`);
+  global.MUSCLES = MUSCLES;
+  assert(require("../js/body.js").drawBody(() => ({ color: "" }), "").includes(`data-muscle="${m}"`), `"${m}" is not on the body diagram`);
+}
 
 // A skill that isn't done is only open while it is selected; a done one stays open.
 const shown = (done, selected) => graph.grown(new Set(done), selected).shown;

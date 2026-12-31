@@ -172,10 +172,10 @@ summary { width: max-content; color: var(--sprout); font-weight: 700; cursor: po
 .go em { color: var(--dry); font-size: 16px; font-style: normal; }
 
 .tabs { display: flex; gap: 4px; margin-top: 22px; padding: 4px; border-radius: 14px; background: rgb(14 9 5 / .55); box-shadow: inset 0 0 0 1px var(--hair); }
-.tabs button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 6px; border: 0; border-radius: 10px; background: none; color: var(--dry); font-size: 17px; font-weight: 700; white-space: nowrap; transition: background .15s; }
+.tabs button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 5px; border: 0; border-radius: 10px; background: none; color: var(--dry); font-size: 16px; font-weight: 700; white-space: nowrap; transition: background .15s; }
 .tabs button:hover { color: var(--lichen); }
 .tabs [aria-selected="true"] { background: var(--moss); box-shadow: inset 0 1px 0 rgb(255 255 255 / .14); color: #fff; }
-.tabs span { min-width: 25px; padding: 1px 7px; border-radius: 11px; background: rgb(14 9 5 / .4); font-size: 15px; text-align: center; }
+.tabs span { min-width: 22px; padding: 1px 5px; border-radius: 11px; background: rgb(14 9 5 / .4); font-size: 15px; text-align: center; }
 #sort { display: flex; align-items: center; gap: 7px; margin: 10px 0 4px auto; padding: 5px 10px; border: 0; border-radius: 10px; background: none; color: var(--sprout); font-size: 16px; font-weight: 700; }
 #sort:hover { background: rgb(77 101 38 / .45); }
 .mark { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; height: 48px; margin-top: 18px; font-size: 19px; }
@@ -183,6 +183,26 @@ summary { width: max-content; color: var(--sprout); font-weight: 700; cursor: po
 .mark.on:hover { background: rgb(14 9 5 / .75); color: var(--lichen); }
 .plain { margin-top: 20px; padding: 0; border: 0; background: none; color: var(--dry); font-size: 16px; text-decoration: underline; text-underline-offset: 3px; }
 .plain:hover { color: var(--lichen); }
+
+.body { display: block; width: 100%; margin-top: 12px; border-radius: 14px; background: radial-gradient(ellipse at 50% 45%, #4a4d2c 0, #2f301b 55%, #1c170d 100%); box-shadow: 0 0 0 1px var(--hair), 0 6px 18px rgb(8 5 2 / .4); }
+.body .wood { fill: #7d6545; stroke: #1b1109; stroke-width: 1.6; }
+.body .fill { fill: #7d6545; }
+.body .grain { fill: none; stroke: #1b1109; stroke-width: 1; opacity: .5; }
+.body .plate { stroke: #1b1109; stroke-width: 1.1; stroke-linejoin: round; transition: fill .4s; }
+#tab-panel .plate { cursor: pointer; }
+#tab-panel .plate:hover { filter: brightness(1.25); }
+.body .picked { stroke: #fff; stroke-width: 2; }
+.body text { fill: var(--dry); font-size: 12px; font-weight: 700; text-anchor: middle; }
+.works { display: grid; grid-template-columns: 200px 1fr; gap: 16px; align-items: center; }
+.works .body { margin-top: 4px; }
+.works dl { margin: 0; line-height: 1.3; }
+.works dt { display: flex; align-items: center; gap: 8px; color: var(--dry); font-size: 16px; }
+.works dt i { width: 12px; height: 12px; border-radius: 4px; }
+.works dd { margin: 2px 0 14px; font-weight: 700; }
+.muscles { margin-top: 10px !important; }
+.go[aria-expanded="true"] { background: rgb(77 101 38 / .5); }
+.muscle-detail { padding: 0 0 10px 34px; }
+#panel .muscle-detail p { margin: 8px 0 2px; }
 
 #toast { position: fixed; z-index: 3; left: 50%; top: 88px; translate: -50% 0; width: max-content; max-width: calc(100% - 32px); padding: 11px 20px; border: 1px solid rgb(185 216 95 / .55); border-radius: 14px; background: #3f541e; box-shadow: var(--lift); color: #fff; font-weight: 700; visibility: hidden; }
 #toast.show { visibility: visible; }
@@ -209,5 +229,5 @@ summary { width: max-content; color: var(--sprout); font-weight: 700; cursor: po
   #toggle-panel svg { width: 10px; rotate: 90deg; }
   .no-panel #toggle-panel svg { rotate: -90deg; }
 }
-@media (max-width: 380px) { #zoom .icon.word { display: none; } }
+@media (max-width: 380px) { #zoom .icon.word, .tabs span { display: none; } .works { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

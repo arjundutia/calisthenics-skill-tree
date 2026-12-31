@@ -8,7 +8,8 @@
   const STORE = "calisthenics-skill-tree:done";
 
   // ---------- state ----------
-  let openTab = "ready"; // which list the start panel shows: ready or done
+  let openTab = "ready"; // what the start panel shows: ready, done or muscles
+  let openMuscle = null; // muscle picked in the body diagram
   let helpOpen = false; // "How the web works" is unfolded
   let hardFirst = false; // order of both lists
   try { hardFirst = localStorage.getItem(`${STORE}:sort`) === "hard"; } catch { /* easiest first */ }
@@ -339,12 +340,47 @@
 
   const helpList = (title, items) => (items.length ? `<h3 class="help">${title}</h3><ul>${items.map((h) => row(h.id, h.why)).join("")}</ul>` : "");
 
+  // ---------- muscles ----------
+  /* How far someone has come with a muscle: the hardest done skill that uses it. Muscles that only
+     help in a skill get credit for two levels less than the ones doing the main work. */
+  function muscleLevel(id) {
+    let best = { level: 0 };
+    for (const s of SKILLS) if (done.has(s.id)) {
+      const { main, also } = SKILL_MUSCLES[s.id];
+      const level = main.includes(id) ? s.level : also.includes(id) ? Math.max(1, s.level - 2) : 0;
+      if (level > best.level) best = { level, skill: s, helps: !main.includes(id) };
+    }
+    return best;
+  }
+  const names = (ids) => ids.map((id) => MUSCLES[id]).join(", ");
+
+  function skillMuscles(s) {
+    const { main, also } = SKILL_MUSCLES[s.id];
+    const paintPlate = (id) => (main.includes(id) ? { color: "#b9d85f" } : also.includes(id) ? { color: "#66803a" } : { color: "#5a4a35" });
+    return `<h3>Muscles</h3><div class="works">${drawBody(paintPlate, `Muscles used: ${names([...main, ...also])}`)}
+      <dl><dt><i style="background:#b9d85f"></i>Main</dt><dd>${names(main)}</dd><dt><i style="background:#66803a"></i>Also working</dt><dd>${names(also)}</dd></dl></div>`;
+  }
+
+  function muscleTab() {
+    const levels = new Map(Object.keys(MUSCLES).map((id) => [id, muscleLevel(id)]));
+    const colorOf = (level) => (level ? rank({ level }).color : "#5a4a35");
+    const order = [...levels].sort(([, a], [, b]) => b.level - a.level);
+    const detail = (id, best) => {
+      const train = SKILLS.filter((s) => isReady(s.id) && SKILL_MUSCLES[s.id].main.includes(id)).sort((a, b) => a.level - b.level);
+      return `<div class="muscle-detail"><p class="soft">${best.skill ? `${best.helps ? `Helps in ${best.skill.name} (${best.skill.level}/10, counted as ${best.level})` : `Hardest done: ${best.skill.name} (${best.skill.level}/10)`}` : "No skills done with this muscle yet."}</p>
+        ${train.length ? `<p class="soft">Ready to train:</p><ul>${train.map((s) => row(s.id)).join("")}</ul>` : `<p class="soft">Nothing is ready to train with this as a main muscle.</p>`}</div>`;
+    };
+    return `<p class="soft">Colored by the hardest skill you have done with each muscle. Skills where it only helps count for less. Click one for details.</p>
+      ${drawBody((id) => ({ color: colorOf(levels.get(id).level), className: id === openMuscle ? "picked" : "" }), "Your level for each muscle, listed below")}
+      <ul class="muscles">${order.map(([id, best]) => `<li><button type="button" class="go" id="muscle-${id}" data-muscle="${id}" aria-expanded="${id === openMuscle}"><i class="rim" style="--rank:${colorOf(best.level)}"></i><span>${MUSCLES[id]}</span><em>${best.level ? rank(best).name : "Not started"}</em></button>${id === openMuscle ? detail(id, best) : ""}</li>`).join("")}</ul>`;
+  }
+
   function renderPanel() {
     if (!selected) {
       const sorted = (list) => list.sort((a, b) => (hardFirst ? b.level - a.level : a.level - b.level));
       const ready = sorted(SKILLS.filter((s) => isReady(s.id))), finished = sorted(SKILLS.filter((s) => done.has(s.id)));
       const shown = openTab === "done" ? finished : ready;
-      const tab = (id, name, list) => `<button type="button" role="tab" id="tab-${id}" data-tab="${id}" aria-controls="tab-panel" aria-selected="${openTab === id}" tabindex="${openTab === id ? 0 : -1}">${name} <span>${list.length}</span></button>`;
+      const tab = (id, name, list) => `<button type="button" role="tab" id="tab-${id}" data-tab="${id}" aria-controls="tab-panel" aria-selected="${openTab === id}" tabindex="${openTab === id ? 0 : -1}">${name}${list ? ` <span>${list.length}</span>` : ""}</button>`;
       const sortButton = `<button type="button" id="sort" aria-label="Sorted ${hardFirst ? "hardest" : "easiest"} first. Switch the order">${icon("M6 16V4M3 7l3-3 3 3M14 4v12M11 13l3 3 3-3")}${hardFirst ? "Hardest first" : "Easiest first"}</button>`;
       panel.innerHTML = `
         <h2>${done.size ? "What to train next" : "Pick a starting point"}</h2>
@@ -356,10 +392,10 @@
         </details>
         <div class="panel-ranks"><h3>Rim color shows difficulty</h3>${rankKey}<p class="soft"><i class="dashes"></i> A dashed line means one skill helps with another.</p></div>
         <div class="tabs" role="tablist" aria-label="Your skills">
-          ${tab("ready", "Ready to train", ready)}${tab("done", "Skills done", finished)}
+          ${tab("ready", "Ready to train", ready)}${tab("done", "Skills done", finished)}${tab("muscles", "Muscles")}
         </div>
         <div id="tab-panel" role="tabpanel" aria-labelledby="tab-${openTab}">
-          ${shown.length ? `${sortButton}<ul>${shown.map((s) => row(s.id)).join("")}</ul>` : `<p>${openTab === "done" ? "Nothing here yet. Click a skill you can do and press \"I can do this\"." : "You have done every skill in the web."}</p>`}
+          ${openTab === "muscles" ? muscleTab() : shown.length ? `${sortButton}<ul>${shown.map((s) => row(s.id)).join("")}</ul>` : `<p>${openTab === "done" ? "Nothing here yet. Click a skill you can do and press \"I can do this\"." : "You have done every skill in the web."}</p>`}
           ${openTab === "done" && done.size ? `<button type="button" class="plain" id="reset">Clear my progress</button>` : ""}
         </div>
         <p class="soft" style="margin-top:28px">This is a guide, not medical advice. Warm up, and stop if a joint hurts, especially elbows and shoulders on straight-arm skills.</p>`;
@@ -380,6 +416,7 @@
       ${drawFigure(POSES[s.id], s.name)}
       <p>${s.how}</p>
       <button type="button" class="mark ${done.has(s.id) ? "on" : ""}" data-mark="${s.id}">${done.has(s.id) ? "Mark as not done" : `${icon("M4 10.5l4 4 8-9")}I can do this`}</button>
+      ${skillMuscles(s)}
       <h3>${next.length ? "Leads to" : "End of this line"}</h3>
       ${next.length ? `<ul>${next.map((id) => row(id, nextNote(id))).join("")}</ul>` : `<p style="margin:0" class="soft">No other skill in the web requires this one.</p>`}
       ${helpList("Helps with", graph.helping.get(s.id))}
@@ -397,13 +434,20 @@
   panel.addEventListener("toggle", (e) => { helpOpen = e.target.open; }, true);
   panel.addEventListener("keydown", (e) => {
     if (!e.target.dataset.tab || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
-    openTab = openTab === "ready" ? "done" : "ready";
+    const tabs = ["ready", "done", "muscles"];
+    openTab = tabs[(tabs.indexOf(openTab) + (e.key === "ArrowRight" ? 1 : 2)) % 3];
     redraw(`tab-${openTab}`);
   });
   panel.addEventListener("click", (e) => {
-    const t = e.target.closest("button");
+    const t = e.target.closest("button, .muscles, #tab-panel .plate");
     if (!t) return;
-    if (t.dataset.go) { select(t.dataset.go); panel.focus({ preventScroll: true }); }
+    if (t.dataset.muscle) {
+      openMuscle = openMuscle === t.dataset.muscle ? null : t.dataset.muscle;
+      const fromBody = !t.id;
+      redraw(`muscle-${t.dataset.muscle}`);
+      if (fromBody && openMuscle) $(`muscle-${openMuscle}`).scrollIntoView({ block: "nearest" });
+    }
+    else if (t.dataset.go) { select(t.dataset.go); panel.focus({ preventScroll: true }); }
     else if (t.dataset.mark) toggleDone(t.dataset.mark);
     else if (t.id === "back") { deselect(); moveTo(home()); }
     else if (t.id === "sort") {
