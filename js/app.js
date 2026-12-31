@@ -9,6 +9,7 @@
 
   // ---------- state ----------
   let openTab = "ready"; // which list the start panel shows: ready or done
+  let helpOpen = false; // "How the web works" is unfolded
   let hardFirst = false; // order of both lists
   try { hardFirst = localStorage.getItem(`${STORE}:sort`) === "hard"; } catch { /* easiest first */ }
   let showAll = false; // the whole web is open
@@ -37,6 +38,12 @@
     for (const k in attrs) el.setAttribute(k, attrs[k]);
     return el;
   };
+  /* A soft line through points, instead of straight pieces. */
+  const flow = (pts) => pts.slice(1).map((p, i) => {
+    const q = pts[i + 2];
+    return q ? `Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${((p[0] + q[0]) / 2).toFixed(1)} ${((p[1] + q[1]) / 2).toFixed(1)}` : `L${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+  }).join("");
+  const outline = (there, back) => `M${there[0].map((v) => v.toFixed(1)).join(" ")}${flow(there)}L${back[0].map((v) => v.toFixed(1)).join(" ")}${flow(back)}Z`;
   const smooth = (pts) => pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("");
 
   /* The stretch of a curve outside the circles at both ends. Circles can be see-through,
@@ -59,26 +66,26 @@
   function rootShape(a, b, bend, w0, w1, seed) {
     const full = curve(a, b, bend), [t0, t1] = between(full, a, b, a.r - 5, b.r - 5);
     const on = (t) => full(t0 + (t1 - t0) * t), left = [], right = [], mossTop = [], mossLow = [], leaves = [];
-    const N = 26;
+    const length = Math.hypot(b.x - a.x, b.y - a.y) * (t1 - t0), N = Math.max(5, Math.round(length / 13)), every = Math.max(2, Math.round(30 / (length / N)));
     for (let i = 0; i <= N; i++) {
       const t = i / N, p = on(t), q = on(Math.min(1, t + 0.01)), o = on(Math.max(0, t - 0.01));
       const len = Math.hypot(q.x - o.x, q.y - o.y) || 1;
       let nx = -(q.y - o.y) / len, ny = (q.x - o.x) / len;
-      const w = ((w0 + (w1 - w0) * t) / 2) * (1 + 0.2 * Math.sin(i * 1.7 + seed) + 0.12 * Math.sin(i * 3.1 + seed * 2));
+      const w = ((w0 + (w1 - w0) * t) / 2) * (1 + 0.13 * Math.sin(t * length * 0.05 + seed) + 0.06 * Math.sin(t * length * 0.12 + seed * 2) + 0.45 * Math.exp((-t * length) / 14));
       left.push([p.x + nx * w, p.y + ny * w]);
       right.unshift([p.x - nx * w, p.y - ny * w]);
       if (ny > 0) { nx = -nx; ny = -ny; } // moss sits on the upper side
-      const m = Math.max(0, Math.sin(i * 0.55 + seed * 3)) * w;
+      const m = Math.max(0, Math.sin(t * length * 0.035 + seed * 3)) * w;
       mossTop.push([p.x + nx * (w + 1), p.y + ny * (w + 1)]);
       mossLow.unshift([p.x + nx * (w - m * 1.1), p.y + ny * (w - m * 1.1)]);
-      if (i % 4 === 2) {
-        const side = i % 8 === 2 ? 1 : -1, turn = (Math.atan2(q.y - o.y, q.x - o.x) * 180) / Math.PI + side * 48;
+      if (i % every === 1) {
+        const side = i % (every * 2) === 1 ? 1 : -1, turn = (Math.atan2(q.y - o.y, q.x - o.x) * 180) / Math.PI + side * 48;
         const tip = { x: p.x + Math.cos((turn * Math.PI) / 180) * 26, y: p.y + Math.sin((turn * Math.PI) / 180) * 26 };
         if ([a, b].some((c) => Math.hypot(tip.x - c.x, tip.y - c.y) < c.r + 4 || Math.hypot(p.x - c.x, p.y - c.y) < c.r + 4)) continue;
         leaves.push(`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${turn.toFixed(0)}) translate(${(w * 0.6).toFixed(1)} 0)`);
       }
     }
-    return { body: `${smooth([...left, ...right])}Z`, moss: `${smooth([...mossTop, ...mossLow])}Z`, leaves };
+    return { body: outline(left, right), moss: outline(mossTop, mossLow), leaves };
   }
 
   const links = web.edges.map((e, i) => {
@@ -105,25 +112,27 @@
 
   const els = new Map();
   const SPROUT = `<svg class="sprout" viewBox="-16 -20 32 22" aria-hidden="true"><path d="M0 1V-6"/><path d="M0 -5Q-14 -4 -14 -17Q0 -17 0 -5Z"/><path d="M0 -5Q14 -4 14 -17Q0 -17 0 -5Z"/></svg>`;
+  // Words like "push-up" and "L-sit" stay on one line; "Chest-to-bar" may break.
+  const ONE_HYPHEN = /(?<![\w-])(\w+)-(\w+)(?![\w-])/g;
   function makeNode(p, name, classes, size) {
     const b = document.createElement("button");
     b.type = "button";
     b.className = classes;
     Object.assign(b.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.r * 2}px`, height: `${p.r * 2}px`, fontSize: `${size}px` });
     const label = document.createElement("span");
-    label.textContent = name.replace(/-up/g, "-\u2060up"); // keep "push-up" on one line
+    label.textContent = name.replace(ONE_HYPHEN, "$1-\u2060$2");
     b.append(label);
     if (classes === "node") b.insertAdjacentHTML("beforeend", SPROUT);
     return b;
   }
-  const stump = makeNode(STUMP, "Start here", "node stump", 32);
+  const stump = makeNode(STUMP, "Start here", "node stump", 30);
   stump.setAttribute("aria-label", "Start here: back to the starting skills");
   stump.addEventListener("click", () => { if (!dragged) { deselect(); moveTo(home()); } });
   $("nodes").append(stump);
   // Column order keeps Tab moving from basics to advanced.
   [...SKILLS].sort((a, b) => depth.get(a.id) - depth.get(b.id)).forEach((s, i) => {
-    const p = at(s.id), longest = Math.max(...s.name.split(/\s|-(?!up)/).map((w) => w.length));
-    const b = makeNode(p, s.name, "node", Math.min(p.r * 0.4, (p.r * 3.1) / longest, s.name.length > 19 ? 17.5 : 21));
+    const p = at(s.id), longest = Math.max(...s.name.replace(ONE_HYPHEN, "$1_$2").split(/[\s-]/).map((w) => w.length));
+    const b = makeNode(p, s.name, "node", Math.min(p.r * 0.42, (p.r * 3.15) / longest, s.name.length > 19 ? 17.5 : 21.5));
     b.dataset.id = s.id;
     b.style.setProperty("--rank", rank(s).color);
     b.dataset.alt = i % 2 ? "alt" : "";
@@ -138,7 +147,7 @@
     const members = SKILLS.filter((s) => s.branch === key).map((s) => at(s.id));
     if (!members.length) continue;
     const angle = Math.atan2(members.reduce((n, p) => n + p.y, 0), members.reduce((n, p) => n + p.x, 0));
-    const w = branch.name.length * 17 + 20, h = 48;
+    const w = branch.name.length * 17 + 16, h = 42;
     const blocked = (x, y) => [...web.nodes.values()].some((p) => Math.abs(p.x - x) < w + p.r && Math.abs(p.y - y) < h + p.r)
       || labelBoxes.some((l) => Math.abs(l.x - x) < w + l.w && Math.abs(l.y - y) < h + l.h);
     let far = 300;
@@ -200,7 +209,8 @@
       el.style.color = best ? rank(best).color : "";
       el.title = `${BRANCHES[key].name}: ${best ? `${rank(best).name} (hardest done: ${best.name}, ${best.level}/10)` : "nothing done yet"}. Click to zoom in`;
     }
-    $("progress").textContent = `${done.size} of ${SKILLS.length} skills done`;
+    $("progress").querySelector("span").innerHTML = `<b>${done.size}</b> of ${SKILLS.length} skills done`;
+    $("progress").querySelector("i").style.width = `${(done.size / SKILLS.length) * 100}%`;
     $("toggle-all").textContent = showAll ? "Fold it back up" : "Show whole web";
   }
 
@@ -321,7 +331,11 @@
   }
 
   // ---------- side panel ----------
-  const row = (id, note) => `<li><button type="button" class="go" data-go="${id}"><i class="rim" style="--rank:${rank(byId.get(id)).color}"></i>${byId.get(id).name}${note ? `<small>${note}</small>` : ""}</button></li>`;
+  const icon = (d) => `<svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg>`;
+  const row = (id, note) => {
+    const s = byId.get(id);
+    return `<li><button type="button" class="go" data-go="${id}"><i class="rim" style="--rank:${rank(s).color}"></i><span>${s.name}${note ? `<small>${note}</small>` : ""}</span><em aria-label="difficulty ${s.level} of 10">${s.level}</em></button></li>`;
+  };
 
   const helpList = (title, items) => (items.length ? `<h3 class="help">${title}</h3><ul>${items.map((h) => row(h.id, h.why)).join("")}</ul>` : "");
 
@@ -330,12 +344,16 @@
       const sorted = (list) => list.sort((a, b) => (hardFirst ? b.level - a.level : a.level - b.level));
       const ready = sorted(SKILLS.filter((s) => isReady(s.id))), finished = sorted(SKILLS.filter((s) => done.has(s.id)));
       const shown = openTab === "done" ? finished : ready;
-      const tab = (id, name, list) => `<button type="button" role="tab" id="tab-${id}" data-tab="${id}" aria-controls="tab-panel" aria-selected="${openTab === id}" tabindex="${openTab === id ? 0 : -1}">${name} (${list.length})</button>`;
-      const sortButton = `<button type="button" id="sort" aria-label="Sorted ${hardFirst ? "hardest" : "easiest"} first. Switch the order"><svg viewBox="0 0 20 16" aria-hidden="true"><path d="M5 14V2M1.5 5.5L5 2l3.5 3.5M15 2v12M11.5 10.5L15 14l3.5-3.5"/></svg>${hardFirst ? "Hardest first" : "Easiest first"}</button>`;
+      const tab = (id, name, list) => `<button type="button" role="tab" id="tab-${id}" data-tab="${id}" aria-controls="tab-panel" aria-selected="${openTab === id}" tabindex="${openTab === id ? 0 : -1}">${name} <span>${list.length}</span></button>`;
+      const sortButton = `<button type="button" id="sort" aria-label="Sorted ${hardFirst ? "hardest" : "easiest"} first. Switch the order">${icon("M6 16V4M3 7l3-3 3 3M14 4v12M11 13l3 3 3-3")}${hardFirst ? "Hardest first" : "Easiest first"}</button>`;
       panel.innerHTML = `
         <h2>${done.size ? "What to train next" : "Pick a starting point"}</h2>
-        <p>Click a skill to grow the skills that follow it. Click off it and they fold away.</p>
-        <p>Mark what you can already do. It grows moss, and shrinks to a small knot once you can do everything it leads to. Fresh-cut wood shows what you are ready for.</p>
+        <p>Click a skill to see what grows from it. Mark the ones you can do and they turn to moss.</p>
+        <details${helpOpen ? " open" : ""}><summary>How the web works</summary>
+          <p>Pale wood is ready to train. Faded wood needs earlier skills first. The small knots are skills you haven't opened yet.</p>
+          <p>A skill you have done shrinks to a mossy knot once you can do everything it leads to. "Show whole web" opens them all.</p>
+          <p>Each section's name takes the color of the hardest skill you have done in it. Click a name to zoom in.</p>
+        </details>
         <div class="panel-ranks"><h3>Rim color shows difficulty</h3>${rankKey}<p class="soft"><i class="dashes"></i> A dashed line means one skill helps with another.</p></div>
         <div class="tabs" role="tablist" aria-label="Your skills">
           ${tab("ready", "Ready to train", ready)}${tab("done", "Skills done", finished)}
@@ -344,7 +362,7 @@
           ${shown.length ? `${sortButton}<ul>${shown.map((s) => row(s.id)).join("")}</ul>` : `<p>${openTab === "done" ? "Nothing here yet. Click a skill you can do and press \"I can do this\"." : "You have done every skill in the web."}</p>`}
           ${openTab === "done" && done.size ? `<button type="button" class="plain" id="reset">Clear my progress</button>` : ""}
         </div>
-        <p class="soft" style="margin-top:24px">This is a guide, not medical advice. Warm up, and stop if a joint hurts, especially elbows and shoulders on straight-arm skills.</p>`;
+        <p class="soft" style="margin-top:28px">This is a guide, not medical advice. Warm up, and stop if a joint hurts, especially elbows and shoulders on straight-arm skills.</p>`;
       return;
     }
     const s = byId.get(selected), next = unlocks.get(s.id);
@@ -353,21 +371,20 @@
       return others.length ? `Also needs ${list(others)}` : "";
     };
     panel.innerHTML = `
+      <div class="crumbs"><button type="button" id="back">${icon("M12 4l-6 6 6 6")}All skills</button><span>${BRANCHES[s.branch].name}</span></div>
       <h2>${s.name}</h2>
-      <p class="soft" style="margin-top:4px">${BRANCHES[s.branch].name}</p>
       <p class="level" style="--rank:${rank(s).color}">
-        <span>Difficulty ${s.level} of 10: ${rank(s).name}</span>
+        <span>Difficulty ${s.level} of 10: <b>${rank(s).name}</b></span>
         <span class="pips" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i${i < s.level ? ' class="on"' : ""}></i>`).join("")}</span>
       </p>
       ${drawFigure(POSES[s.id], s.name)}
       <p>${s.how}</p>
-      <button type="button" class="mark ${done.has(s.id) ? "on" : ""}" data-mark="${s.id}">${done.has(s.id) ? "Mark as not done" : "I can do this"}</button>
+      <button type="button" class="mark ${done.has(s.id) ? "on" : ""}" data-mark="${s.id}">${done.has(s.id) ? "Mark as not done" : `${icon("M4 10.5l4 4 8-9")}I can do this`}</button>
       <h3>${next.length ? "Leads to" : "End of this line"}</h3>
-      ${next.length ? `<ul>${next.map((id) => row(id, nextNote(id))).join("")}</ul>` : `<p style="margin:0">No other skill in the web requires this one.</p>`}
+      ${next.length ? `<ul>${next.map((id) => row(id, nextNote(id))).join("")}</ul>` : `<p style="margin:0" class="soft">No other skill in the web requires this one.</p>`}
       ${helpList("Helps with", graph.helping.get(s.id))}
       ${s.requires.length ? `<h3>Get these first</h3><ul>${s.requires.map((id) => row(id, done.has(id) ? "Done" : "")).join("")}</ul>` : ""}
-      ${helpList("Not required, but these help", graph.helpedBy.get(s.id))}
-      <button type="button" class="plain" id="back">Back to start list</button>`;
+      ${helpList("Not required, but these help", graph.helpedBy.get(s.id))}`;
   }
 
   /* Redraw the start panel without losing the reader's place or the keyboard focus. */
@@ -377,6 +394,7 @@
     panel.scrollTop = top;
     $(focusId).focus({ preventScroll: true });
   }
+  panel.addEventListener("toggle", (e) => { helpOpen = e.target.open; }, true);
   panel.addEventListener("keydown", (e) => {
     if (!e.target.dataset.tab || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
     openTab = openTab === "ready" ? "done" : "ready";

@@ -1,5 +1,5 @@
 /* Skill pictures: a carved mannequin on a dark board. */
-.figure { display: block; width: 100%; margin-top: 14px; border: 3px solid var(--groove); border-radius: 10px; background: radial-gradient(ellipse at 50% 45%, #565a34 0, #35371f 52%, #1c170d 100%); }
+.figure { display: block; width: 100%; margin-top: 16px; border-radius: 14px; box-shadow: 0 0 0 1px var(--hair), 0 6px 18px rgb(8 5 2 / .4); background: radial-gradient(ellipse at 50% 45%, #565a34 0, #35371f 52%, #1c170d 100%); }
 .figure .wood { fill: #dcb981; stroke: #2a1a0c; stroke-width: 1.6; }
 .figure .joint { fill: #b98d52; stroke: #2a1a0c; stroke-width: 1.4; }
 .figure .cloth { fill: #5f7d2e; stroke: #1d2a0c; stroke-width: 1.6; }

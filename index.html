@@ -7,17 +7,18 @@
 <meta name="description" content="Click a calisthenics skill to see what grows out of it, from your first push-up to the planche.">
 <link rel="icon" href="img/moss-1.webp">
 <link rel="stylesheet" href="css/worn.css?v=fd248320">
-<link rel="stylesheet" href="css/style.css?v=ecc9e12f">
-<link rel="stylesheet" href="css/figure.css?v=92612293">
+<link rel="stylesheet" href="css/style.css?v=1ef53cdc">
+<link rel="stylesheet" href="css/figure.css?v=2ca4120d">
 </head>
 <body>
 <header>
-  <h1>Calisthenics skill web</h1>
+  <h1><svg viewBox="-16 -20 32 22" aria-hidden="true"><path d="M0 1V-6"/><path d="M0 -5Q-14 -4 -14 -17Q0 -17 0 -5Z"/><path d="M0 -5Q14 -4 14 -17Q0 -17 0 -5Z"/></svg>Calisthenics skill web</h1>
   <form id="search" role="search">
+    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg>
     <input id="search-input" type="search" list="skill-names" placeholder="Find a skill" aria-label="Find a skill" autocomplete="off">
     <datalist id="skill-names"></datalist>
   </form>
-  <p id="progress" aria-live="polite"></p>
+  <div id="progress"><span aria-live="polite"></span><div class="meter" aria-hidden="true"><i style="width: 0%;"></i></div></div>
   <button id="toggle-all" type="button">Show whole web</button>
 </header>
 
@@ -29,10 +30,10 @@
       <div id="nodes"></div>
     </div>
     <div id="zoom">
-      <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
-      <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
-      <button type="button" id="zoom-fit">See all</button>
-      <button type="button" id="zoom-done">My progress</button>
+      <button type="button" id="zoom-in" aria-label="Zoom in"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+      <button type="button" id="zoom-out" aria-label="Zoom out"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+      <button type="button" id="zoom-fit"><svg class="icon word" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg>See all</button>
+      <button type="button" id="zoom-done"><svg class="icon word" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18v-7M10 11Q3 11 3 4Q10 4 10 11ZM10 11Q17 11 17 4Q10 4 10 11Z"/></svg>My progress</button>
     </div>
     <button type="button" id="toggle-panel" aria-controls="panel"><svg viewBox="0 0 12 20" aria-hidden="true"><path d="M2 2l8 8-8 8"/></svg></button>
     <ul id="legend" aria-label="Key">
@@ -53,6 +54,6 @@
 <script src="js/graph.js?v=98cf9a9b"></script>
 <script src="js/layout.js?v=ff6ad644"></script>
 <script src="js/figure.js?v=27113640"></script>
-<script src="js/app.js?v=bd872e18"></script>
+<script src="js/app.js?v=e23825cb"></script>
 </body>
 </html>

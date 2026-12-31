@@ -87,7 +87,7 @@ This catches a skill ranked easier than one it requires, unknown or circular pre
 | `tests/validate.js` | Checks the skill data |
 | `img/` | Wood, bark and moss textures |
 | `tools/make_textures.py` | Draws those textures. You only need it to change them |
-| `fonts/` | Grenze and Alegreya, under the SIL Open Font License |
+| `fonts/` | Young Serif and Alegreya Sans, under the SIL Open Font License |
 
 ## Where the progressions come from
 
