@@ -8,7 +8,8 @@
   const STORE = "calisthenics-skill-tree:done";
 
   // ---------- state ----------
-  let hardFirst = false; // order of the two lists in the start panel
+  let openTab = "ready"; // which list the start panel shows: ready or done
+  let hardFirst = false; // order of both lists
   try { hardFirst = localStorage.getItem(`${STORE}:sort`) === "hard"; } catch { /* easiest first */ }
   let showAll = false; // the whole web is open
   let selected = null;
@@ -142,12 +143,19 @@
       || labelBoxes.some((l) => Math.abs(l.x - x) < w + l.w && Math.abs(l.y - y) < h + l.h);
     let far = 300;
     while (blocked(Math.cos(angle) * far, Math.sin(angle) * far)) far += 12;
-    const box = { x: Math.cos(angle) * far, y: Math.sin(angle) * far, w, h };
-    labelBoxes.push(box);
-    const el = document.createElement("div");
+    const spot = { x: Math.cos(angle) * far, y: Math.sin(angle) * far, w, h };
+    labelBoxes.push(spot);
+    const el = document.createElement("button");
+    el.type = "button";
     el.className = "label";
     el.textContent = branch.name;
-    Object.assign(el.style, { left: `${box.x}px`, top: `${box.y}px` });
+    el.title = `Zoom to ${branch.name}`;
+    el.addEventListener("click", () => {
+      if (dragged) return;
+      deselect(); // so nothing in the section is dimmed
+      moveTo(frameBox(box([...members, spot]), 0.12, 1.15));
+    });
+    Object.assign(el.style, { left: `${spot.x}px`, top: `${spot.y}px` });
     $("labels").append(el);
   }
 
@@ -315,16 +323,21 @@
     if (!selected) {
       const sorted = (list) => list.sort((a, b) => (hardFirst ? b.level - a.level : a.level - b.level));
       const ready = sorted(SKILLS.filter((s) => isReady(s.id))), finished = sorted(SKILLS.filter((s) => done.has(s.id)));
+      const shown = openTab === "done" ? finished : ready;
+      const tab = (id, name, list) => `<button type="button" role="tab" id="tab-${id}" data-tab="${id}" aria-controls="tab-panel" aria-selected="${openTab === id}" tabindex="${openTab === id ? 0 : -1}">${name} (${list.length})</button>`;
+      const sortButton = `<button type="button" id="sort" aria-label="Sorted ${hardFirst ? "hardest" : "easiest"} first. Switch the order"><svg viewBox="0 0 20 16" aria-hidden="true"><path d="M5 14V2M1.5 5.5L5 2l3.5 3.5M15 2v12M11.5 10.5L15 14l3.5-3.5"/></svg>${hardFirst ? "Hardest first" : "Easiest first"}</button>`;
       panel.innerHTML = `
         <h2>${done.size ? "What to train next" : "Pick a starting point"}</h2>
         <p>Click a skill to grow the skills that follow it. Click off it and they fold away.</p>
         <p>Mark what you can already do. It grows moss, and shrinks to a small knot once you can do everything it leads to. Fresh-cut wood shows what you are ready for.</p>
         <div class="panel-ranks"><h3>Rim color shows difficulty</h3>${rankKey}<p class="soft"><i class="dashes"></i> A dashed line means one skill helps with another.</p></div>
-        ${done.size ? `<button type="button" id="sort" aria-label="Sorted ${hardFirst ? "hardest" : "easiest"} first. Switch the order"><svg viewBox="0 0 20 16" aria-hidden="true"><path d="M5 14V2M1.5 5.5L5 2l3.5 3.5M15 2v12M11.5 10.5L15 14l3.5-3.5"/></svg>${hardFirst ? "Hardest first" : "Easiest first"}</button>` : ""}
-        <h3>${done.size ? "Ready to train" : "No earlier skills needed"}</h3>
-        <ul>${ready.map((s) => row(s.id)).join("")}</ul>
-        ${done.size ? `<h3>Skills done (${done.size})</h3><ul id="done-list">${finished.map((s) => row(s.id)).join("")}</ul>` : ""}
-        ${done.size ? `<button type="button" class="plain" id="reset">Clear my progress</button>` : ""}
+        <div class="tabs" role="tablist" aria-label="Your skills">
+          ${tab("ready", "Ready to train", ready)}${tab("done", "Skills done", finished)}
+        </div>
+        <div id="tab-panel" role="tabpanel" aria-labelledby="tab-${openTab}">
+          ${shown.length ? `${sortButton}<ul>${shown.map((s) => row(s.id)).join("")}</ul>` : `<p>${openTab === "done" ? "Nothing here yet. Click a skill you can do and press \"I can do this\"." : "You have done every skill in the web."}</p>`}
+          ${openTab === "done" && done.size ? `<button type="button" class="plain" id="reset">Clear my progress</button>` : ""}
+        </div>
         <p class="soft" style="margin-top:24px">This is a guide, not medical advice. Warm up, and stop if a joint hurts, especially elbows and shoulders on straight-arm skills.</p>`;
       return;
     }
@@ -351,6 +364,18 @@
       <button type="button" class="plain" id="back">Back to start list</button>`;
   }
 
+  /* Redraw the start panel without losing the reader's place or the keyboard focus. */
+  function redraw(focusId) {
+    const top = panel.scrollTop;
+    renderPanel();
+    panel.scrollTop = top;
+    $(focusId).focus({ preventScroll: true });
+  }
+  panel.addEventListener("keydown", (e) => {
+    if (!e.target.dataset.tab || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    openTab = openTab === "ready" ? "done" : "ready";
+    redraw(`tab-${openTab}`);
+  });
   panel.addEventListener("click", (e) => {
     const t = e.target.closest("button");
     if (!t) return;
@@ -360,11 +385,9 @@
     else if (t.id === "sort") {
       hardFirst = !hardFirst;
       try { localStorage.setItem(`${STORE}:sort`, hardFirst ? "hard" : "easy"); } catch { /* lasts until reload */ }
-      const top = panel.scrollTop;
-      renderPanel();
-      panel.scrollTop = top;
-      $("sort").focus({ preventScroll: true });
+      redraw("sort");
     }
+    else if (t.dataset.tab) { openTab = t.dataset.tab; redraw(t.id); }
     else if (t.id === "reset") {
       // Second click confirms, so one slip can't wipe everything.
       if (!t.dataset.sure) { t.dataset.sure = "1"; t.textContent = "Click again to clear everything"; return; }
@@ -455,7 +478,7 @@
   });
 
   forest.addEventListener("click", (e) => {
-    if (selected && !dragged && !e.target.closest(".node, #zoom, #legend, #toggle-panel")) deselect();
+    if (selected && !dragged && !e.target.closest(".node, .label, #zoom, #legend, #toggle-panel")) deselect();
   });
 
   // The browser may scroll the map to a focused skill; undo that and move the camera instead.
