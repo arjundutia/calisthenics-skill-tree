@@ -1,0 +1,22 @@
+/* Skill pictures: a carved mannequin on a dark board. */
+.figure { display: block; width: 100%; margin-top: 14px; border: 3px solid var(--groove); border-radius: 10px; background: radial-gradient(ellipse at 50% 45%, #565a34 0, #35371f 52%, #1c170d 100%); }
+.figure .wood { fill: #dcb981; stroke: #2a1a0c; stroke-width: 1.6; }
+.figure .joint { fill: #b98d52; stroke: #2a1a0c; stroke-width: 1.4; }
+.figure .cloth { fill: #5f7d2e; stroke: #1d2a0c; stroke-width: 1.6; }
+.figure .wood.far { fill: #a47f4c; }
+.figure .joint.far { fill: #87632f; }
+.figure .cloth.far { fill: #435a20; }
+.figure .grain { fill: none; stroke: #2a1a0c; stroke-width: 1; opacity: .5; }
+.figure .ghost { opacity: .26; }
+.figure .ground { fill: #415a1f; stroke: #1d2a0c; stroke-width: 1.5; }
+.figure .post { fill: none; stroke: #2a1c10; stroke-width: 6; }
+.figure .iron { fill: none; stroke: #8a6a42; stroke-width: 6; stroke-linecap: round; }
+.figure .knob { fill: #8a6a42; stroke: #1b1109; stroke-width: 2; }
+.figure .strap { fill: none; stroke: #b9ad8b; stroke-width: 3; }
+.figure .ring { fill: none; stroke: #b98d52; stroke-width: 4; }
+.figure .towel { fill: none; stroke: #d8d0ac; stroke-width: 7; }
+.figure .slab { fill: #6b4e2e; stroke: #1b1109; stroke-width: 2; }
+.figure .inset { fill: #1c170d; stroke: #b9ad8b; stroke-width: 2; }
+.figure .arrow { fill: none; stroke: #e6e2c4; stroke-width: 3; stroke-dasharray: 7 5; }
+.figure .tip { fill: #e6e2c4; }
+@media (max-width: 820px) { .figure { width: min(100%, 250px); } }

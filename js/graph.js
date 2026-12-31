@@ -27,18 +27,16 @@ function buildGraph(skills) {
   };
   const roots = skills.filter((s) => !s.requires.length).map((s) => s.id);
 
-  // Roots are always visible; everything else needs an opened skill before it.
-  const visible = (open) => {
-    const seen = new Set(roots);
-    const queue = [...roots];
-    while (queue.length) {
-      const id = queue.shift();
-      if (open.has(id)) for (const n of unlocks.get(id)) if (!seen.has(n)) { seen.add(n); queue.push(n); }
-    }
-    return seen;
+  /* Which skills are on show, and which of them have their branches out.
+     Done skills stay open for good. The selected skill, and the path to it, only while it is selected. */
+  const grown = (done, selected) => {
+    const open = new Set(done), shown = new Set([...roots, ...done]);
+    if (selected) { open.add(selected); shown.add(selected); for (const a of ancestors(selected)) shown.add(a); }
+    for (const id of open) for (const n of unlocks.get(id)) shown.add(n);
+    return { open, shown };
   };
 
-  return { byId, unlocks, depth, roots, ancestors, visible };
+  return { byId, unlocks, depth, roots, ancestors, grown };
 }
 
 if (typeof module !== "undefined") module.exports = { buildGraph };

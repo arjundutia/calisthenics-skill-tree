@@ -4,7 +4,7 @@ An interactive web of 100 calisthenics skills, grown out of an old mossy stump. 
 
 **Live site:** <https://arjundutia.github.io/calisthenics-skill-tree/>
 
-![The web with Pull-up selected, showing the seven skills that branch off it](docs/screenshot.png)
+![The web with Push-up selected, showing its picture and the four skills that branch off it](docs/screenshot.png)
 
 ## Run it
 
@@ -24,8 +24,8 @@ Then open <http://localhost:8000>. On Windows, use `python` instead of `python3`
 
 ## Use it
 
-- **Click a skill** to grow the skills that follow it. The side panel shows how to do it, the goal to hit, and what else each next skill needs.
-- **Click it again** to fold its branches back.
+- **Click a skill** to grow the skills that follow it. The side panel shows a picture, how to do it, the goal to hit, and what else each next skill needs.
+- **Click off it** (on another skill, on the bare ground, or on the skill again) and it folds away, unless you've marked it as done. Done skills stay open.
 - **The small knots** are skills you haven't opened yet. Hover to see a name, or click one to grow the path to it.
 - **The wood shows your progress:** dark weathered wood needs earlier skills, fresh-cut wood is ready to train, and moss means you can do it.
 - **I can do this** marks a skill as done, along with everything before it. The start list then shows what you are ready to train. Progress is saved in your browser.
@@ -47,6 +47,8 @@ All skills live in [`data/skills.js`](data/skills.js). To add one, copy a line a
   requires: ["push-up"], goal: "3 sets of 8", how: "Keep the rings close to your body.", source: null },
 ```
 
+Every skill also needs a picture. Add a pose under the same id in [`data/poses.js`](data/poses.js): you set the angles of the body, arms and legs, and the site draws the same wooden mannequin for it. The top of that file explains how.
+
 You only list what a skill `requires`. What it unlocks, where it sits and how it connects are worked out for you.
 
 Then check your edit (needs [Node.js](https://nodejs.org) 18 or later):
@@ -55,7 +57,7 @@ Then check your edit (needs [Node.js](https://nodejs.org) 18 or later):
 npm test
 ```
 
-This catches unknown or circular prerequisites, duplicate ids and circles that would overlap on the map.
+This catches unknown or circular prerequisites, duplicate ids, missing or broken pictures, and circles that would overlap on the map.
 
 ## Files
 
@@ -64,6 +66,8 @@ This catches unknown or circular prerequisites, duplicate ids and circles that w
 | `index.html` | Page structure |
 | `css/style.css` | Styles |
 | `data/skills.js` | Skills, branches and sources |
+| `data/poses.js` | The mannequin's pose in each picture |
+| `js/figure.js`, `css/figure.css` | Draw the pictures |
 | `js/graph.js` | Works out unlocks and which skills are open |
 | `js/layout.js` | Arranges the circles and roots |
 | `js/app.js` | Map, side panel, search and saved progress |

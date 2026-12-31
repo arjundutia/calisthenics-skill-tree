@@ -1,6 +1,8 @@
 const assert = require("node:assert");
 const { BRANCHES, SOURCES, SKILLS } = require("../data/skills.js");
 const { buildGraph } = require("../js/graph.js");
+const { POSES } = require("../data/poses.js");
+const { drawFigure, VIEW } = require("../js/figure.js");
 const { layoutWeb, STUMP } = require("../js/layout.js");
 
 const graph = buildGraph(SKILLS); // throws on unknown or circular prerequisites
@@ -16,8 +18,29 @@ for (const s of SKILLS) {
   assert(!all.has(s.id));
 }
 
-assert.equal(graph.visible(new Set()).size, graph.roots.length);
-assert.equal(graph.visible(new Set(graph.byId.keys())).size, SKILLS.length, "Some skills can't be reached");
+// A skill that isn't done is only open while it is selected; a done one stays open.
+const shown = (done, selected) => graph.grown(new Set(done), selected).shown;
+assert.equal(shown([], null).size, graph.roots.length);
+assert(shown([], "push-up").has("pike-push-up") && !shown([], null).has("pike-push-up"));
+assert(!shown([], "dip").has("pike-push-up") && shown(["push-up"], "dip").has("pike-push-up"));
+
+// Every skill has a picture, with hands and feet where the pose says and nothing out of frame.
+for (const id of Object.keys(POSES)) assert(graph.byId.has(id), `Picture for unknown skill "${id}"`);
+for (const s of SKILLS) {
+  const pose = POSES[s.id];
+  assert(pose, `${s.id} has no picture in data/poses.js`);
+  assert(!/NaN|undefined/.test(drawFigure(pose, s.name)), `${s.id}: broken picture`);
+  for (const p of [pose, pose.from && { ...pose, ...pose.from }].filter(Boolean)) {
+    const body = drawFigure.solve(p);
+    for (const [part, want] of [["arms", p.a], ["legs", p.l]]) [want, want].map((w, i) => (Array.isArray(w) ? w[i] : w)).forEach((w, i) => {
+      const [x, y] = body[part][i][2];
+      if (w.to) assert(Math.hypot(x - w.to[0], y - w.to[1]) < 4, `${s.id}: ${part} can't reach ${w.to}`);
+    });
+    for (const [x, y] of [body.head, ...body.arms.flat(), ...body.legs.flat()])
+      assert(x > 5 && x < VIEW.w - 5 && y > 5 && y < VIEW.floor + 8, `${s.id}: picture goes out of frame`);
+  }
+}
+
 const placed = [...layoutWeb(SKILLS, BRANCHES, graph).nodes.values()];
 placed.forEach((a, i) => {
   assert(Number.isFinite(a.x + a.y), `${a.id} has no position`);

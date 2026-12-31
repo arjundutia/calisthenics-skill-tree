@@ -8,7 +8,7 @@
   const STORE = "calisthenics-skill-tree:done";
 
   // ---------- state ----------
-  const open = new Set(); // skills whose followers have grown
+  let showAll = false; // the whole web is open
   let selected = null;
   let done = new Set(load());
 
@@ -118,15 +118,13 @@
   }
 
   // ---------- drawing ----------
-  let visible = graph.visible(open);
-
   function paint() {
-    visible = graph.visible(open);
+    const { open, shown } = graph.grown(done, selected);
     const trail = selected ? graph.ancestors(selected) : new Set();
     const next = new Set(selected ? unlocks.get(selected) : []);
     world.classList.toggle("focused", !!selected);
     for (const s of SKILLS) {
-      const el = els.get(s.id), st = status(s.id), grown = visible.has(s.id);
+      const el = els.get(s.id), st = status(s.id), grown = showAll || shown.has(s.id);
       const on = { alt: el.dataset.alt, bud: !grown, selected: s.id === selected, trail: trail.has(s.id), next: next.has(s.id) };
       el.className = ["node", st, ...Object.keys(on).filter((k) => on[k])].join(" ");
       el.tabIndex = grown ? 0 : -1;
@@ -136,12 +134,12 @@
       el.setAttribute("aria-pressed", s.id === selected);
     }
     for (const l of links) {
-      const grown = visible.has(l.to) && (!l.from || visible.has(l.from));
       const isTrail = selected && (l.to === selected || trail.has(l.to));
+      const grown = showAll || isTrail || !l.from || open.has(l.from);
       l.el.setAttribute("class", `link${grown ? " grown" : ""}${l.from && l.from === selected ? " next" : isTrail ? " trail" : ""}`);
     }
     $("progress").textContent = `${done.size} of ${SKILLS.length} skills done`;
-    $("toggle-all").textContent = visible.size === SKILLS.length ? "Fold it back up" : "Show whole web";
+    $("toggle-all").textContent = showAll ? "Fold it back up" : "Show whole web";
   }
 
   // ---------- camera ----------
@@ -184,18 +182,9 @@
   }
 
   // ---------- actions ----------
-  /* First click grows a skill's branches. Clicking the selected skill again folds them back. */
-  function press(id) {
-    if (id === selected && open.has(id) && unlocks.get(id).length) {
-      open.delete(id);
-      paint();
-      return;
-    }
-    select(id);
-  }
-  function select(id, { reveal = false } = {}) {
-    if (reveal || !visible.has(id)) for (const a of graph.ancestors(id)) open.add(a);
-    open.add(id);
+  /* Leaving a skill, by clicking it again, another one or the bare ground, folds it away unless it is done. */
+  const press = (id) => (id === selected ? deselect() : select(id));
+  function select(id) {
     selected = id;
     history.replaceState(null, "", `#${id}`);
     renderPanel();
@@ -238,8 +227,8 @@
       const ready = SKILLS.filter((s) => isReady(s.id));
       panel.innerHTML = `
         <h2>${done.size ? "What to train next" : "Pick a starting point"}</h2>
-        <p>Click a skill to grow the skills that follow it. Click it again to fold them back.</p>
-        <p>Mark what you can already do and moss grows over it. Fresh-cut wood shows what you are ready for.</p>
+        <p>Click a skill to grow the skills that follow it. Click off it and they fold away.</p>
+        <p>Mark what you can already do. It grows moss and stays open. Fresh-cut wood shows what you are ready for.</p>
         <h3>${done.size ? "Ready to train" : "No earlier skills needed"}</h3>
         <ul>${ready.map((s) => row(s.id, s.goal)).join("")}</ul>
         ${done.size ? `<button type="button" class="plain" id="reset">Clear my progress</button>` : ""}
@@ -254,6 +243,7 @@
     panel.innerHTML = `
       <h2>${s.name}</h2>
       <p class="soft" style="margin-top:4px">${BRANCHES[s.branch].name}</p>
+      ${drawFigure(POSES[s.id], s.name)}
       <p>${s.how}</p>
       <h3>You have it when you can</h3>
       <p class="goal">${s.goal}</p>
@@ -268,7 +258,7 @@
   panel.addEventListener("click", (e) => {
     const t = e.target.closest("button");
     if (!t) return;
-    if (t.dataset.go) { select(t.dataset.go, { reveal: true }); panel.focus({ preventScroll: true }); }
+    if (t.dataset.go) { select(t.dataset.go); panel.focus({ preventScroll: true }); }
     else if (t.dataset.mark) toggleDone(t.dataset.mark);
     else if (t.id === "back") { deselect(); moveTo(home()); }
     else if (t.id === "reset") {
@@ -286,17 +276,16 @@
     if (!q) return;
     const hit = SKILLS.find((s) => plain(s.name) === q)
       || (!exact && (SKILLS.find((s) => plain(s.name).startsWith(q)) || SKILLS.find((s) => plain(s.name).includes(q))));
-    if (hit) { select(hit.id, { reveal: true }); $("search-input").value = ""; }
+    if (hit) { select(hit.id); $("search-input").value = ""; }
     else if (!exact) toast(`No skill matches "${$("search-input").value.trim()}"`);
   }
   $("search").addEventListener("submit", (e) => { e.preventDefault(); find(false); });
   // Picking a suggestion has no key press behind it; typing a full name does, and waits for Enter.
   $("search-input").addEventListener("input", (e) => { if (!e.inputType || e.inputType === "insertReplacementText") find(true); });
   $("toggle-all").addEventListener("click", () => {
-    const folding = visible.size === SKILLS.length;
-    if (folding) open.clear(); else SKILLS.forEach((s) => open.add(s.id));
+    showAll = !showAll;
     deselect();
-    moveTo(folding ? home() : all());
+    moveTo(showAll ? all() : home());
   });
 
   // ---------- pan and zoom ----------
@@ -338,6 +327,10 @@
   $("zoom-out").addEventListener("click", () => zoomCenter(0.8));
   $("zoom-fit").addEventListener("click", () => moveTo(all()));
 
+  forest.addEventListener("click", (e) => {
+    if (selected && !dragged && !e.target.closest(".node, #zoom, #legend")) deselect();
+  });
+
   // The browser may scroll the map to a focused skill; undo that and move the camera instead.
   forest.addEventListener("scroll", () => { forest.scrollTop = forest.scrollLeft = 0; });
   $("nodes").addEventListener("focusin", (e) => {
@@ -354,7 +347,7 @@
 
   function openHash() {
     const id = location.hash.slice(1);
-    if (byId.has(id) && id !== selected) select(id, { reveal: true });
+    if (byId.has(id) && id !== selected) select(id);
   }
 
   // ---------- start ----------
