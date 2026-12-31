@@ -11,6 +11,8 @@ assert.equal(graph.byId.size, SKILLS.length, "Two skills share an id");
 for (const s of SKILLS) {
   assert(BRANCHES[s.branch], `${s.id}: unknown branch "${s.branch}"`);
   assert(s.source === null || SOURCES[s.source], `${s.id}: unknown source "${s.source}"`);
+  assert(Number.isInteger(s.level) && s.level >= 1 && s.level <= 10, `${s.id}: level must be 1 to 10`);
+  for (const r of s.requires) assert(graph.byId.get(r).level <= s.level, `${s.id} is ranked easier than "${r}", which it requires`);
   for (const key of ["name", "goal", "how"]) assert(s[key], `${s.id}: missing ${key}`);
   const all = graph.ancestors(s.id);
   for (const r of s.requires) for (const other of s.requires)

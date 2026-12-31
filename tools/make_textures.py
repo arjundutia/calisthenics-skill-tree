@@ -3,6 +3,8 @@
     pip install numpy scipy pillow
     python3 tools/make_textures.py
 """
+import base64
+from io import BytesIO
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -95,6 +97,20 @@ def disc(name, stops, moss=0.0, rings=11):
     save(np.dstack([img, alpha]), name, quality=78)
 
 
+def worn():
+    """Mask for the difficulty rims, so they look like old flaking paint. Only its transparency matters.
+
+    Written into css/worn.css, because browsers refuse mask files when index.html is opened from disk.
+    """
+    n = 160
+    flake = 0.6 * noise(n, n, 1.4, 1.4) + 0.4 * noise(n, n, 5, 5)
+    alpha = 120 + 135 * step(flake, 0.2, 0.46)
+    out = BytesIO()
+    Image.fromarray(np.dstack([np.zeros((n, n, 3)), alpha]).astype("uint8"), "RGBA").save(out, "WEBP", quality=50, alpha_quality=40, method=6)
+    data = base64.b64encode(out.getvalue()).decode()
+    (OUT.parent / "css" / "worn.css").write_text(f"/* Made by tools/make_textures.py */\n:root {{ --worn: url(data:image/webp;base64,{data}); }}\n")
+
+
 def save(img, name, quality):
     a = np.clip(img, 0, 255).astype("uint8")
     Image.fromarray(a, "RGBA" if a.shape[2] == 4 else "RGB").save(OUT / f"{name}.webp", quality=quality, method=6)
@@ -109,3 +125,4 @@ disc("old-2", ["#2a2015", "#42321e", "#524027"], rings=10)
 disc("moss-1", ["#33431c", "#465a24"], moss=0.5)
 disc("moss-2", ["#33431c", "#465a24"], moss=0.44)
 disc("stump", ["#5d4426", "#80602f", "#977540"], rings=20)
+worn()

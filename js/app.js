@@ -19,6 +19,8 @@
   function save() {
     try { localStorage.setItem(STORE, JSON.stringify([...done])); } catch { /* private mode: progress lasts until reload */ }
   }
+  const rank = (s) => RANKS[Math.ceil(s.level / 2) - 1];
+  const rankKey = `<span class="ranks-row">${RANKS.map((r) => `<span><i class="rim" style="--rank:${r.color}"></i>${r.name}</span>`).join("")}</span>`;
   const isReady = (id) => !done.has(id) && byId.get(id).requires.every((r) => done.has(r));
   const status = (id) => (done.has(id) ? "done" : isReady(id) ? "ready" : "later");
   const list = (names) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
@@ -91,6 +93,7 @@
     const p = at(s.id), longest = Math.max(...s.name.split(/\s|-(?!up)/).map((w) => w.length));
     const b = makeNode(p, s.name, "node", Math.min(p.r * 0.4, (p.r * 3.1) / longest, s.name.length > 19 ? 17.5 : 21));
     b.dataset.id = s.id;
+    b.style.setProperty("--rank", rank(s).color);
     b.dataset.alt = i % 2 ? "alt" : "";
     b.addEventListener("click", () => { if (!dragged) press(s.id); });
     els.set(s.id, b);
@@ -128,9 +131,9 @@
       const on = { alt: el.dataset.alt, bud: !grown, selected: s.id === selected, trail: trail.has(s.id), next: next.has(s.id) };
       el.className = ["node", st, ...Object.keys(on).filter((k) => on[k])].join(" ");
       el.tabIndex = grown ? 0 : -1;
-      el.title = grown ? "" : s.name;
+      el.title = grown ? "" : `${s.name} (${s.level}/10)`;
       const words = { done: "you can do it", ready: "ready to train", later: "needs earlier skills" }[st];
-      el.setAttribute("aria-label", `${s.name}, ${words}`);
+      el.setAttribute("aria-label", `${s.name}, difficulty ${s.level} of 10, ${words}`);
       el.setAttribute("aria-pressed", s.id === selected);
     }
     for (const l of links) {
@@ -167,7 +170,7 @@
   }
   /* Center a box on screen, leaving room for the key and zoom buttons at the bottom. */
   function frameBox(b, lo, hi) {
-    const w = forest.clientWidth, h = forest.clientHeight - 56, m = Math.min(28, w * 0.05);
+    const w = forest.clientWidth, h = forest.clientHeight - Math.max(56, $("legend").offsetHeight + 20), m = Math.min(28, w * 0.05);
     const k = clamp(Math.min((w - m * 2) / (b.x1 - b.x0), (h - m * 2) / (b.y1 - b.y0)), lo, hi);
     return { k, x: w / 2 - ((b.x0 + b.x1) / 2) * k, y: h / 2 - ((b.y0 + b.y1) / 2) * k };
   }
@@ -221,7 +224,7 @@
   }
 
   // ---------- side panel ----------
-  const row = (id, note) => `<li><button type="button" class="go" data-go="${id}">${byId.get(id).name}${note ? `<small>${note}</small>` : ""}</button></li>`;
+  const row = (id, note) => `<li><button type="button" class="go" data-go="${id}"><i class="rim" style="--rank:${rank(byId.get(id)).color}"></i>${byId.get(id).name}${note ? `<small>${note}</small>` : ""}</button></li>`;
 
   function renderPanel() {
     if (!selected) {
@@ -230,6 +233,7 @@
         <h2>${done.size ? "What to train next" : "Pick a starting point"}</h2>
         <p>Click a skill to grow the skills that follow it. Click off it and they fold away.</p>
         <p>Mark what you can already do. It grows moss and stays open. Fresh-cut wood shows what you are ready for.</p>
+        <div class="panel-ranks"><h3>Rim color shows difficulty</h3>${rankKey}</div>
         <h3>${done.size ? "Ready to train" : "No earlier skills needed"}</h3>
         <ul>${ready.map((s) => row(s.id, s.goal)).join("")}</ul>
         ${done.size ? `<button type="button" class="plain" id="reset">Clear my progress</button>` : ""}
@@ -244,6 +248,10 @@
     panel.innerHTML = `
       <h2>${s.name}</h2>
       <p class="soft" style="margin-top:4px">${BRANCHES[s.branch].name}</p>
+      <p class="level" style="--rank:${rank(s).color}">
+        <span>Difficulty ${s.level} of 10: ${rank(s).name}</span>
+        <span class="pips" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i${i < s.level ? ' class="on"' : ""}></i>`).join("")}</span>
+      </p>
       ${drawFigure(POSES[s.id], s.name)}
       <p>${s.how}</p>
       <h3>You have it when you can</h3>
@@ -270,6 +278,7 @@
   });
 
   // ---------- header ----------
+  document.querySelector("#legend .ranks").innerHTML = `Difficulty: ${rankKey}`;
   $("skill-names").innerHTML = SKILLS.map((s) => `<option value="${s.name}">`).join("");
   const plain = (text) => text.toLowerCase().replace(/[^a-z0-9]/g, ""); // "pullup" finds "Pull-up"
   function find(exact) {

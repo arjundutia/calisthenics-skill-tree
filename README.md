@@ -4,7 +4,7 @@ An interactive web of 100 calisthenics skills, grown out of an old mossy stump. 
 
 **Live site:** <https://arjundutia.github.io/calisthenics-skill-tree/>
 
-![The web with Push-up selected, showing its picture and the four skills that branch off it](docs/screenshot.png)
+![The web with Pull-up selected, showing its difficulty, its picture and the skills that branch off it](docs/screenshot.png)
 
 ## Run it
 
@@ -27,6 +27,7 @@ Then open <http://localhost:8000>. On Windows, use `python` instead of `python3`
 - **Click a skill** to grow the skills that follow it. The side panel shows a picture, how to do it, the goal to hit, and what else each next skill needs.
 - **Click off it** (on another skill, on the bare ground, or on the skill again) and it folds away, unless you've marked it as done. Done skills stay open.
 - **The small knots** are skills you haven't opened yet. Hover to see a name, or click one to grow the path to it.
+- **The rim shows difficulty:** straw is Beginner, then honey, rust, berry, and heather purple for Elite. Open a skill to see its exact rank from 1 to 10.
 - **The wood shows your progress:** dark weathered wood needs earlier skills, fresh-cut wood is ready to train, and moss means you can do it.
 - **I can do this** marks a skill as done, along with everything before it. The start list then shows what you are ready to train. Progress is saved in your browser.
 - **Find a skill** jumps to any skill and opens the path to it.
@@ -44,7 +45,7 @@ GitHub Pages serves the live site from the `main` branch, so anything pushed to 
 All skills live in [`data/skills.js`](data/skills.js). To add one, copy a line and edit it:
 
 ```js
-{ id: "ring-push-up", name: "Ring push-up", branch: "push", lane: 4,
+{ id: "ring-push-up", name: "Ring push-up", branch: "push", lane: 4, level: 3,
   requires: ["push-up"], goal: "3 sets of 8", how: "Keep the rings close to your body.", source: null },
 ```
 
@@ -58,7 +59,7 @@ Then check your edit (needs [Node.js](https://nodejs.org) 18 or later):
 npm test
 ```
 
-This catches unknown or circular prerequisites, duplicate ids, missing or broken pictures, and circles that would overlap on the map.
+This catches a skill ranked easier than one it requires, unknown or circular prerequisites, duplicate ids, missing or broken pictures, and circles that would overlap on the map.
 
 ## Files
 
@@ -85,5 +86,7 @@ This catches unknown or circular prerequisites, duplicate ids, missing or broken
 - [Antranik on the V-sit and manna](https://antranik.org/?p=5820), [BodyTree on the L-sit](https://bodytree-website.pages.dev/exercises/l-sit) and [GMB on the press to handstand](https://gmb.io/press/)
 
 Coaches disagree on exact prerequisites. Where no source gave a number, the goal is an estimate and the side panel says so. Some links between branches, such as back lever before iron cross, are also judgment calls.
+
+Difficulty ranks are this project's own estimates. They compare skills across the whole web, so your own order will differ with your build, flexibility and training background.
 
 Goals are guidelines, not medical advice. Straight-arm skills load elbows and shoulders heavily, so build up slowly and stop if a joint hurts.
