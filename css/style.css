@@ -38,6 +38,8 @@ h1 { margin: 0 auto 0 0; font-size: 33px; line-height: 1.05; }
 main { flex: 1; display: flex; min-height: 0; }
 #forest { position: relative; flex: 1; min-width: 0; overflow: hidden; touch-action: none; cursor: grab; background: var(--bark) url(../img/bark.webp); }
 #forest.dragging { cursor: grabbing; }
+/* Dragging the map must never highlight text, even when the mouse strays over the side panel. */
+#forest, .panning * { -webkit-user-select: none; user-select: none; }
 #forest::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 130px 30px rgb(12 8 4 / .8); }
 #world { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 #roots { position: absolute; overflow: visible; width: 1px; height: 1px; }

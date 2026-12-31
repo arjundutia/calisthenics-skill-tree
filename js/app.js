@@ -74,6 +74,8 @@
       mossLow.unshift([p.x + nx * (w - m * 1.1), p.y + ny * (w - m * 1.1)]);
       if (i % 4 === 2) {
         const side = i % 8 === 2 ? 1 : -1, turn = (Math.atan2(q.y - o.y, q.x - o.x) * 180) / Math.PI + side * 48;
+        const tip = { x: p.x + Math.cos((turn * Math.PI) / 180) * 26, y: p.y + Math.sin((turn * Math.PI) / 180) * 26 };
+        if ([a, b].some((c) => Math.hypot(tip.x - c.x, tip.y - c.y) < c.r + 4 || Math.hypot(p.x - c.x, p.y - c.y) < c.r + 4)) continue;
         leaves.push(`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${turn.toFixed(0)}) translate(${(w * 0.6).toFixed(1)} 0)`);
       }
     }
@@ -375,6 +377,7 @@
   forest.addEventListener("pointerdown", (e) => {
     if (e.target.closest("#zoom")) return;
     pointers.set(e.pointerId, local(e));
+    document.body.classList.add("panning");
     if (pointers.size === 1) { dragged = false; startAt = local(e); }
   });
   addEventListener("pointermove", (e) => {
@@ -393,7 +396,7 @@
   });
   const release = (e) => {
     pointers.delete(e.pointerId);
-    if (!pointers.size) { forest.classList.remove("dragging"); setTimeout(() => { dragged = false; }); }
+    if (!pointers.size) { document.body.classList.remove("panning"); forest.classList.remove("dragging"); setTimeout(() => { dragged = false; }); }
   };
   addEventListener("pointerup", release);
   addEventListener("pointercancel", release);
