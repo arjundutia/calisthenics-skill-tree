@@ -353,7 +353,6 @@
   $("toggle-all").addEventListener("click", () => {
     showAll = !showAll;
     deselect();
-    if (!showAll) moveTo(mine()); // opening the whole web leaves the view where it is
   });
 
 
