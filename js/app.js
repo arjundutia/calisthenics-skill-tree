@@ -1,5 +1,5 @@
 (() => {
-  const graph = buildGraph(SKILLS);
+  const graph = buildGraph(SKILLS, HELPS);
   const { byId, unlocks, depth } = graph;
   const $ = (id) => document.getElementById(id);
   const forest = $("forest"), world = $("world"), panel = $("panel");
@@ -26,7 +26,7 @@
   const list = (names) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
   // ---------- build the web ----------
-  const web = layoutWeb(SKILLS, BRANCHES, graph);
+  const web = layoutWeb(SKILLS, BRANCHES, graph, HELPS);
   const at = (id) => (id ? web.nodes.get(id) : STUMP);
   const SVG = "http://www.w3.org/2000/svg";
   const svg = (tag, attrs) => {
@@ -72,6 +72,16 @@
   });
   const byDepth = (id) => (id ? depth.get(id) : -1);
   [...links].sort((a, b) => byDepth(b.from) - byDepth(a.from)).forEach((l) => $("roots").append(l.el));
+
+  // "Helps with" links: dashed threads lying over the roots.
+  const threads = web.helpEdges.map((e) => {
+    const a = at(e.from), b = at(e.to), mid = curve(a, b, e.bend)(0.5);
+    const d = `M${a.x} ${a.y}Q${2 * mid.x - (a.x + b.x) / 2} ${2 * mid.y - (a.y + b.y) / 2} ${b.x} ${b.y}`;
+    const el = svg("g", { class: "thread" });
+    el.append(svg("path", { class: "under", d }), svg("path", { class: "dash", d }));
+    $("roots").append(el);
+    return { ...e, el };
+  });
 
   const els = new Map();
   function makeNode(p, name, classes, size) {
@@ -125,10 +135,11 @@
     const { open, shown } = graph.grown(done, selected);
     const trail = selected ? graph.ancestors(selected) : new Set();
     const next = new Set(selected ? unlocks.get(selected) : []);
+    const related = new Set(selected ? graph.related(selected) : []);
     world.classList.toggle("focused", !!selected);
     for (const s of SKILLS) {
       const el = els.get(s.id), st = status(s.id), grown = showAll || shown.has(s.id);
-      const on = { alt: el.dataset.alt, bud: !grown, selected: s.id === selected, trail: trail.has(s.id), next: next.has(s.id) };
+      const on = { alt: el.dataset.alt, bud: !grown, selected: s.id === selected, trail: trail.has(s.id), next: next.has(s.id), related: related.has(s.id) };
       el.className = ["node", st, ...Object.keys(on).filter((k) => on[k])].join(" ");
       el.tabIndex = grown ? 0 : -1;
       el.title = grown ? "" : `${s.name} (${s.level}/10)`;
@@ -140,6 +151,11 @@
       const isTrail = selected && (l.to === selected || trail.has(l.to));
       const grown = showAll || isTrail || !l.from || open.has(l.from);
       l.el.setAttribute("class", `link${grown ? " grown" : ""}${l.from && l.from === selected ? " next" : isTrail ? " trail" : ""}`);
+    }
+    for (const t of threads) {
+      const on = selected && (t.from === selected || t.to === selected);
+      const seen = showAll || (shown.has(t.from) && shown.has(t.to));
+      t.el.setAttribute("class", `thread${seen ? " seen" : ""}${on ? " on" : ""}`);
     }
     $("progress").textContent = `${done.size} of ${SKILLS.length} skills done`;
     $("toggle-all").textContent = showAll ? "Fold it back up" : "Show whole web";
@@ -176,7 +192,13 @@
   }
   const home = () => frameBox(box([STUMP, ...graph.roots.map(at)]), 0.3, 1);
   const all = () => frameBox(box([...web.nodes.values(), ...labelBoxes]), 0.12, 1);
-  const focusOn = (id) => frameBox(box([id, ...unlocks.get(id), ...byId.get(id).requires.slice(0, 1)].map(at)), 0.3, 1.15);
+  /* Show a skill with what it leads to, plus the skills it helps when they fit without getting tiny. */
+  function focusOn(id) {
+    const main = [id, ...unlocks.get(id), ...byId.get(id).requires.slice(0, 1)];
+    const near = frameBox(box(main.map(at)), 0.3, 1.15);
+    const wide = frameBox(box([...main, ...graph.related(id)].map(at)), 0.1, 1.15);
+    return wide.k >= Math.min(near.k, 0.62) ? wide : near;
+  }
 
   function zoomAt(px, py, factor) {
     stopCam();
@@ -226,6 +248,8 @@
   // ---------- side panel ----------
   const row = (id, note) => `<li><button type="button" class="go" data-go="${id}"><i class="rim" style="--rank:${rank(byId.get(id)).color}"></i>${byId.get(id).name}${note ? `<small>${note}</small>` : ""}</button></li>`;
 
+  const helpList = (title, items) => (items.length ? `<h3 class="help">${title}</h3><ul>${items.map((h) => row(h.id, h.why)).join("")}</ul>` : "");
+
   function renderPanel() {
     if (!selected) {
       const ready = SKILLS.filter((s) => isReady(s.id));
@@ -233,7 +257,7 @@
         <h2>${done.size ? "What to train next" : "Pick a starting point"}</h2>
         <p>Click a skill to grow the skills that follow it. Click off it and they fold away.</p>
         <p>Mark what you can already do. It grows moss and stays open. Fresh-cut wood shows what you are ready for.</p>
-        <div class="panel-ranks"><h3>Rim color shows difficulty</h3>${rankKey}</div>
+        <div class="panel-ranks"><h3>Rim color shows difficulty</h3>${rankKey}<p class="soft"><i class="dashes"></i> A dashed line means one skill helps with another.</p></div>
         <h3>${done.size ? "Ready to train" : "No earlier skills needed"}</h3>
         <ul>${ready.map((s) => row(s.id, s.goal)).join("")}</ul>
         ${done.size ? `<button type="button" class="plain" id="reset">Clear my progress</button>` : ""}
@@ -259,8 +283,10 @@
       <p class="soft" style="margin-top:4px">${src ? `Based on <a href="${src.url}" target="_blank" rel="noopener">${src.name}</a>` : "This project's own estimate"}</p>
       <button type="button" class="mark ${done.has(s.id) ? "on" : ""}" data-mark="${s.id}">${done.has(s.id) ? "Mark as not done" : "I can do this"}</button>
       <h3>${next.length ? "Leads to" : "End of this line"}</h3>
-      ${next.length ? `<ul>${next.map((id) => row(id, nextNote(id))).join("")}</ul>` : `<p style="margin:0">Nothing in the web comes after this one.</p>`}
+      ${next.length ? `<ul>${next.map((id) => row(id, nextNote(id))).join("")}</ul>` : `<p style="margin:0">No other skill in the web requires this one.</p>`}
+      ${helpList("Helps with", graph.helping.get(s.id))}
       ${s.requires.length ? `<h3>Get these first</h3><ul>${s.requires.map((id) => row(id, done.has(id) ? "Done" : byId.get(id).goal)).join("")}</ul>` : ""}
+      ${helpList("Not required, but these help", graph.helpedBy.get(s.id))}
       <button type="button" class="plain" id="back">Back to start list</button>`;
   }
 

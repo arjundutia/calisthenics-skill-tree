@@ -1,10 +1,18 @@
 /* Pure graph helpers. No DOM here, so tests can load this file in Node. */
-function buildGraph(skills) {
+function buildGraph(skills, helps = []) {
   const byId = new Map(skills.map((s) => [s.id, s]));
   const unlocks = new Map(skills.map((s) => [s.id, []]));
   for (const s of skills) for (const r of s.requires) {
     if (!byId.has(r)) throw new Error(`"${s.id}" requires unknown skill "${r}"`);
     unlocks.get(r).push(s.id);
+  }
+
+  // Softer links: a skill that makes another easier without being required.
+  const helping = new Map(skills.map((s) => [s.id, []])), helpedBy = new Map(skills.map((s) => [s.id, []]));
+  for (const [from, to, why] of helps) {
+    if (!byId.has(from) || !byId.has(to)) throw new Error(`"${from}" helps "${to}": unknown skill`);
+    helping.get(from).push({ id: to, why });
+    helpedBy.get(to).push({ id: from, why });
   }
 
   // Column = the longest chain of prerequisites leading to the skill.
@@ -27,16 +35,22 @@ function buildGraph(skills) {
   };
   const roots = skills.filter((s) => !s.requires.length).map((s) => s.id);
 
+  const related = (id) => [...helping.get(id), ...helpedBy.get(id)].map((h) => h.id);
+
   /* Which skills are on show, and which of them have their branches out.
-     Done skills stay open for good. The selected skill, and the path to it, only while it is selected. */
+     Done skills stay open for good. The selected skill, the path to it and the skills it helps or
+     is helped by, only while it is selected. */
   const grown = (done, selected) => {
     const open = new Set(done), shown = new Set([...roots, ...done]);
-    if (selected) { open.add(selected); shown.add(selected); for (const a of ancestors(selected)) shown.add(a); }
+    if (selected) {
+      open.add(selected);
+      for (const id of [selected, ...ancestors(selected), ...related(selected)]) shown.add(id);
+    }
     for (const id of open) for (const n of unlocks.get(id)) shown.add(n);
     return { open, shown };
   };
 
-  return { byId, unlocks, depth, roots, ancestors, grown };
+  return { byId, unlocks, depth, roots, ancestors, grown, helping, helpedBy, related };
 }
 
 if (typeof module !== "undefined") module.exports = { buildGraph };

@@ -15,7 +15,7 @@ function curve(a, b, bend) {
   };
 }
 
-function layoutWeb(skills, branches, graph) {
+function layoutWeb(skills, branches, graph, helps = []) {
   const nodes = [];
   const byId = new Map();
   let turn = -Math.PI * 0.72;
@@ -111,7 +111,11 @@ function layoutWeb(skills, branches, graph) {
     return { ...e, bend, hits };
   });
 
-  return { nodes: byId, edges };
+  // One line per pair, even if the two help each other. These don't move the circles.
+  const pairs = helps.filter(([a, b], i) => !helps.slice(0, i).some(([c, d]) => c === b && d === a));
+  const helpEdges = pairs.map(([from, to], i) => ({ from, to, bend: route(byId.get(from), byId.get(to), i).bend }));
+
+  return { nodes: byId, edges, helpEdges };
 }
 
 if (typeof module !== "undefined") module.exports = { layoutWeb, curve, STUMP };

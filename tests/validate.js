@@ -3,9 +3,10 @@ const { BRANCHES, SOURCES, SKILLS } = require("../data/skills.js");
 const { buildGraph } = require("../js/graph.js");
 const { POSES } = require("../data/poses.js");
 const { drawFigure, VIEW } = require("../js/figure.js");
+const { HELPS } = require("../data/helps.js");
 const { layoutWeb, STUMP } = require("../js/layout.js");
 
-const graph = buildGraph(SKILLS); // throws on unknown or circular prerequisites
+const graph = buildGraph(SKILLS, HELPS); // throws on unknown or circular prerequisites
 assert.equal(graph.byId.size, SKILLS.length, "Two skills share an id");
 
 for (const s of SKILLS) {
@@ -19,6 +20,12 @@ for (const s of SKILLS) {
     assert(r === other || !graph.ancestors(other).has(r), `${s.id}: "${r}" is already implied by "${other}"`);
   assert(!all.has(s.id));
 }
+
+HELPS.forEach(([a, b, why], i) => {
+  assert(why, `${a} helps ${b}: say why`);
+  assert(a !== b && !graph.ancestors(b).has(a) && !graph.ancestors(a).has(b), `${a} helps ${b}: already on the required path`);
+  assert(!HELPS.slice(0, i).some(([c, d]) => c === a && d === b), `${a} helps ${b} is listed twice`);
+});
 
 // A skill that isn't done is only open while it is selected; a done one stays open.
 const shown = (done, selected) => graph.grown(new Set(done), selected).shown;
@@ -49,4 +56,4 @@ placed.forEach((a, i) => {
   assert(Math.hypot(a.x, a.y) > a.r + STUMP.r, `${a.id} overlaps the stump`);
   for (const b of placed.slice(i + 1)) assert(Math.hypot(a.x - b.x, a.y - b.y) > a.r + b.r, `${a.id} and ${b.id} overlap`);
 });
-console.log(`OK: ${SKILLS.length} skills, ${SKILLS.reduce((n, s) => n + s.requires.length, 0)} links, ${graph.roots.length} starting points`);
+console.log(`OK: ${SKILLS.length} skills, ${SKILLS.reduce((n, s) => n + s.requires.length, 0)} links, ${HELPS.length} helps, ${graph.roots.length} starting points`);

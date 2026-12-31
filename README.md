@@ -29,6 +29,7 @@ Then open <http://localhost:8000>. On Windows, use `python` instead of `python3`
 - **The small knots** are skills you haven't opened yet. Hover to see a name, or click one to grow the path to it.
 - **The rim shows difficulty:** straw is Beginner, then honey, rust, berry, and heather purple for Elite. Open a skill to see its exact rank from 1 to 10.
 - **The wood shows your progress:** dark weathered wood needs earlier skills, fresh-cut wood is ready to train, and moss means you can do it.
+- **Dashed lines** join skills that help each other without being required, such as the bar and ring muscle-up. The side panel says why under "Helps with".
 - **I can do this** marks a skill as done, along with everything before it. The start list then shows what you are ready to train. Progress is saved in your browser.
 - **Find a skill** jumps to any skill and opens the path to it.
 - **My progress** centers the map on the skills you've marked as done.
@@ -53,6 +54,8 @@ Every skill also needs a picture. Add a pose under the same id in [`data/poses.j
 
 You only list what a skill `requires`. What it unlocks, where it sits and how it connects are worked out for you.
 
+To say that one skill makes another easier without being required, add a line to [`data/helps.js`](data/helps.js).
+
 Then check your edit (needs [Node.js](https://nodejs.org) 18 or later):
 
 ```sh
@@ -68,6 +71,7 @@ This catches a skill ranked easier than one it requires, unknown or circular pre
 | `index.html` | Page structure |
 | `css/style.css` | Styles |
 | `data/skills.js` | Skills, branches and sources |
+| `data/helps.js` | Which skills help others without being required |
 | `data/poses.js` | The mannequin's pose in each picture |
 | `js/figure.js`, `css/figure.css` | Draw the pictures |
 | `js/graph.js` | Works out unlocks and which skills are open |
@@ -84,6 +88,8 @@ This catches a skill ranked easier than one it requires, unknown or circular pre
 - [r/bodyweightfitness Recommended Routine](https://www.reddit.com/r/bodyweightfitness/wiki/kb/recommended_routine/): the general rule of moving on at 3 sets of 8, or 30 seconds for holds
 - [Bodyweight Fitness Progressions chart](https://studylib.net/doc/27324942/bwf-progressions-v2): which skills to include and their rough order
 - [Antranik on the V-sit and manna](https://antranik.org/?p=5820), [BodyTree on the L-sit](https://bodytree-website.pages.dev/exercises/l-sit) and [GMB on the press to handstand](https://gmb.io/press/)
+
+The "helps with" links draw on [GymnasticBodies on dragon flags](https://gymnasticbodies.com/?p=77737), [Breaking Muscle on dragon flags](https://breakingmuscle.com/?p=59295), [GMB on the pistol and shrimp squat](https://gmb.io/pistol/), and [Awesome Ninja Fitness on the false grip](https://www.skool.com/awesome-ninja-fitness/false-grip-for-muscle-ups-start-building-it-now). The rest are judgment calls about skills that share a position or muscles.
 
 Coaches disagree on exact prerequisites. Where no source gave a number, the goal is an estimate and the side panel says so. Some links between branches, such as back lever before iron cross, are also judgment calls.
 
