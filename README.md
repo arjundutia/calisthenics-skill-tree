@@ -24,11 +24,12 @@ Then open <http://localhost:8000>. On Windows, use `python` instead of `python3`
 
 ## Use it
 
-- **Click a skill** to grow the skills that follow it. The side panel shows a picture, how to do it, the goal to hit, and what else each next skill needs.
+- **Click a skill** to grow the skills that follow it. The side panel shows a picture, how to do it, and what else each next skill needs.
 - **Click off it** (on another skill, on the bare ground, or on the skill again) and it folds away, unless you've marked it as done. Done skills stay open.
 - **The small knots** are skills you haven't opened yet. Hover to see a name, or click one to grow the path to it.
 - **The rim shows difficulty:** straw is Beginner, then honey, rust, berry, and heather purple for Elite. Open a skill to see its exact rank from 1 to 10.
 - **The wood shows your progress:** dark weathered wood needs earlier skills, fresh-cut wood is ready to train, and moss means you can do it.
+- **Collapse previous skills** shrinks a skill to a small mossy knot once you've done everything it leads to. The button appears after you mark your first skill, and your choice is saved.
 - **Dashed lines** join skills that help each other without being required, such as the bar and ring muscle-up. The side panel says why under "Helps with".
 - **I can do this** marks a skill as done, along with everything before it. The start list then shows what you are ready to train. Progress is saved in your browser.
 - **Find a skill** jumps to any skill and opens the path to it.
@@ -47,7 +48,7 @@ All skills live in [`data/skills.js`](data/skills.js). To add one, copy a line a
 
 ```js
 { id: "ring-push-up", name: "Ring push-up", branch: "push", lane: 4, level: 3,
-  requires: ["push-up"], goal: "3 sets of 8", how: "Keep the rings close to your body.", source: null },
+  requires: ["push-up"], how: "Keep the rings close to your body." },
 ```
 
 Every skill also needs a picture. Add a pose under the same id in [`data/poses.js`](data/poses.js): you set the angles of the body, arms and legs, and the site draws the same wooden mannequin for it. The top of that file explains how.
@@ -73,7 +74,7 @@ This catches a skill ranked easier than one it requires, unknown or circular pre
 | --- | --- |
 | `index.html` | Page structure |
 | `css/style.css` | Styles |
-| `data/skills.js` | Skills, branches and sources |
+| `data/skills.js` | Skills, branches and difficulty ranks |
 | `data/helps.js` | Which skills help others without being required |
 | `data/poses.js` | The mannequin's pose in each picture |
 | `js/figure.js`, `css/figure.css` | Draw the pictures |
@@ -88,15 +89,15 @@ This catches a skill ranked easier than one it requires, unknown or circular pre
 
 ## Where the progressions come from
 
-- [Fitness Volt skill bases](https://fitnessvolt.com/calisthenics/) and its step pages for the [handstand](https://fitnessvolt.com/calisthenics/handstand/), [planche](https://fitnessvolt.com/calisthenics/planche/), [front lever](https://fitnessvolt.com/calisthenics/front-lever/), [muscle-up](https://fitnessvolt.com/calisthenics/muscle-up/), [one-arm pull-up](https://fitnessvolt.com/calisthenics/one-arm-pull-up/) and [human flag](https://fitnessvolt.com/calisthenics/human-flag/): step order and most of the specific goals
-- [r/bodyweightfitness Recommended Routine](https://www.reddit.com/r/bodyweightfitness/wiki/kb/recommended_routine/): the general rule of moving on at 3 sets of 8, or 30 seconds for holds
+- [Fitness Volt skill bases](https://fitnessvolt.com/calisthenics/) and its step pages for the [handstand](https://fitnessvolt.com/calisthenics/handstand/), [planche](https://fitnessvolt.com/calisthenics/planche/), [front lever](https://fitnessvolt.com/calisthenics/front-lever/), [muscle-up](https://fitnessvolt.com/calisthenics/muscle-up/), [one-arm pull-up](https://fitnessvolt.com/calisthenics/one-arm-pull-up/) and [human flag](https://fitnessvolt.com/calisthenics/human-flag/): the order of the steps
+- [r/bodyweightfitness Recommended Routine](https://www.reddit.com/r/bodyweightfitness/wiki/kb/recommended_routine/): the beginner progressions
 - [Bodyweight Fitness Progressions chart](https://studylib.net/doc/27324942/bwf-progressions-v2): which skills to include and their rough order
 - [Antranik on the V-sit and manna](https://antranik.org/?p=5820), [BodyTree on the L-sit](https://bodytree-website.pages.dev/exercises/l-sit) and [GMB on the press to handstand](https://gmb.io/press/)
 
 The "helps with" links draw on [GymnasticBodies on dragon flags](https://gymnasticbodies.com/?p=77737), [Breaking Muscle on dragon flags](https://breakingmuscle.com/?p=59295), [GMB on the pistol and shrimp squat](https://gmb.io/pistol/), and [Awesome Ninja Fitness on the false grip](https://www.skool.com/awesome-ninja-fitness/false-grip-for-muscle-ups-start-building-it-now). The rest are judgment calls about skills that share a position or muscles.
 
-Coaches disagree on exact prerequisites. Where no source gave a number, the goal is an estimate and the side panel says so. Some links between branches, such as back lever before iron cross, are also judgment calls.
+Coaches disagree on exact prerequisites. Some links between branches, such as back lever before iron cross, are also judgment calls.
 
 Difficulty ranks are this project's own estimates. They compare skills across the whole web, so your own order will differ with your build, flexibility and training background.
 
-Goals are guidelines, not medical advice. Straight-arm skills load elbows and shoulders heavily, so build up slowly and stop if a joint hurts.
+This is a guide, not medical advice. Straight-arm skills load elbows and shoulders heavily, so build up slowly and stop if a joint hurts.

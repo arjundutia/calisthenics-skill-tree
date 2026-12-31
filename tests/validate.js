@@ -1,5 +1,5 @@
 const assert = require("node:assert");
-const { BRANCHES, SOURCES, SKILLS } = require("../data/skills.js");
+const { BRANCHES, SKILLS } = require("../data/skills.js");
 const { buildGraph } = require("../js/graph.js");
 const { POSES } = require("../data/poses.js");
 const { drawFigure, VIEW } = require("../js/figure.js");
@@ -11,10 +11,9 @@ assert.equal(graph.byId.size, SKILLS.length, "Two skills share an id");
 
 for (const s of SKILLS) {
   assert(BRANCHES[s.branch], `${s.id}: unknown branch "${s.branch}"`);
-  assert(s.source === null || SOURCES[s.source], `${s.id}: unknown source "${s.source}"`);
   assert(Number.isInteger(s.level) && s.level >= 1 && s.level <= 10, `${s.id}: level must be 1 to 10`);
   for (const r of s.requires) assert(graph.byId.get(r).level <= s.level, `${s.id} is ranked easier than "${r}", which it requires`);
-  for (const key of ["name", "goal", "how"]) assert(s[key], `${s.id}: missing ${key}`);
+  for (const key of ["name", "how"]) assert(s[key], `${s.id}: missing ${key}`);
   const all = graph.ancestors(s.id);
   for (const r of s.requires) for (const other of s.requires)
     assert(r === other || !graph.ancestors(other).has(r), `${s.id}: "${r}" is already implied by "${other}"`);
@@ -32,6 +31,10 @@ const shown = (done, selected) => graph.grown(new Set(done), selected).shown;
 assert.equal(shown([], null).size, graph.roots.length);
 assert(shown([], "push-up").has("pike-push-up") && !shown([], null).has("pike-push-up"));
 assert(!shown([], "dip").has("pike-push-up") && shown(["push-up"], "dip").has("pike-push-up"));
+
+// A skill counts as finished once it and everything it leads to are done.
+assert(!graph.finished(new Set(["squat"]), "squat") && graph.finished(new Set(["squat", "split-squat"]), "squat"));
+assert(!graph.finished(new Set(["planche-push-up"]), "planche-push-up"), "The end of a line never folds away");
 
 // Every skill has a picture, with hands and feet where the pose says and nothing out of frame.
 for (const id of Object.keys(POSES)) assert(graph.byId.has(id), `Picture for unknown skill "${id}"`);

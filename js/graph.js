@@ -37,6 +37,9 @@ function buildGraph(skills, helps = []) {
 
   const related = (id) => [...helping.get(id), ...helpedBy.get(id)].map((h) => h.id);
 
+  // Done, and so is everything it leads to, so there is nothing left to see from it.
+  const finished = (done, id) => done.has(id) && unlocks.get(id).length > 0 && unlocks.get(id).every((n) => done.has(n));
+
   /* Which skills are on show, and which of them have their branches out.
      Done skills stay open for good. The selected skill, the path to it and the skills it helps or
      is helped by, only while it is selected. */
@@ -50,7 +53,7 @@ function buildGraph(skills, helps = []) {
     return { open, shown };
   };
 
-  return { byId, unlocks, depth, roots, ancestors, grown, helping, helpedBy, related };
+  return { byId, unlocks, depth, roots, ancestors, grown, finished, helping, helpedBy, related };
 }
 
 if (typeof module !== "undefined") module.exports = { buildGraph };

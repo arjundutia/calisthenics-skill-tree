@@ -9,6 +9,7 @@
 
   // ---------- state ----------
   let showAll = false; // the whole web is open
+  let tidy = loadTidy(); // finished skills are shrunk to knots
   let selected = null;
   let done = new Set(load());
 
@@ -18,6 +19,9 @@
   }
   function save() {
     try { localStorage.setItem(STORE, JSON.stringify([...done])); } catch { /* private mode: progress lasts until reload */ }
+  }
+  function loadTidy() {
+    try { return localStorage.getItem(`${STORE}:tidy`) === "1"; } catch { return false; }
   }
   const rank = (s) => RANKS[Math.ceil(s.level / 2) - 1];
   const rankKey = `<span class="ranks-row">${RANKS.map((r) => `<span><i class="rim" style="--rank:${r.color}"></i>${r.name}</span>`).join("")}</span>`;
@@ -137,8 +141,10 @@
     const next = new Set(selected ? unlocks.get(selected) : []);
     const related = new Set(selected ? graph.related(selected) : []);
     world.classList.toggle("focused", !!selected);
+    const tucked = new Set(SKILLS.map((s) => s.id).filter((id) => tidy && graph.finished(done, id)
+      && id !== selected && !next.has(id) && !related.has(id)));
     for (const s of SKILLS) {
-      const el = els.get(s.id), st = status(s.id), grown = showAll || shown.has(s.id);
+      const el = els.get(s.id), st = status(s.id), grown = (showAll || shown.has(s.id)) && !tucked.has(s.id);
       const on = { alt: el.dataset.alt, bud: !grown, selected: s.id === selected, trail: trail.has(s.id), next: next.has(s.id), related: related.has(s.id) };
       el.className = ["node", st, ...Object.keys(on).filter((k) => on[k])].join(" ");
       el.tabIndex = grown ? 0 : -1;
@@ -149,15 +155,17 @@
     }
     for (const l of links) {
       const isTrail = selected && (l.to === selected || trail.has(l.to));
-      const grown = showAll || isTrail || !l.from || open.has(l.from);
+      const grown = (showAll || isTrail || !l.from || open.has(l.from)) && !tucked.has(l.from) && !tucked.has(l.to);
       l.el.setAttribute("class", `link${grown ? " grown" : ""}${l.from && l.from === selected ? " next" : isTrail ? " trail" : ""}`);
     }
     for (const t of threads) {
       const on = selected && (t.from === selected || t.to === selected);
-      const seen = showAll || (shown.has(t.from) && shown.has(t.to));
+      const seen = (showAll || (shown.has(t.from) && shown.has(t.to))) && !tucked.has(t.from) && !tucked.has(t.to);
       t.el.setAttribute("class", `thread${seen ? " seen" : ""}${on ? " on" : ""}`);
     }
     $("progress").textContent = `${done.size} of ${SKILLS.length} skills done`;
+    $("toggle-tidy").hidden = !done.size;
+    $("toggle-tidy").textContent = tidy ? "Show previous skills" : "Collapse previous skills";
     $("toggle-all").textContent = showAll ? "Fold it back up" : "Show whole web";
   }
 
@@ -267,12 +275,12 @@
         <p>Mark what you can already do. It grows moss and stays open. Fresh-cut wood shows what you are ready for.</p>
         <div class="panel-ranks"><h3>Rim color shows difficulty</h3>${rankKey}<p class="soft"><i class="dashes"></i> A dashed line means one skill helps with another.</p></div>
         <h3>${done.size ? "Ready to train" : "No earlier skills needed"}</h3>
-        <ul>${ready.map((s) => row(s.id, s.goal)).join("")}</ul>
+        <ul>${ready.map((s) => row(s.id)).join("")}</ul>
         ${done.size ? `<button type="button" class="plain" id="reset">Clear my progress</button>` : ""}
-        <p class="soft" style="margin-top:24px">Goals are guidelines, not medical advice. Warm up, and stop if a joint hurts, especially elbows and shoulders on straight-arm skills.</p>`;
+        <p class="soft" style="margin-top:24px">This is a guide, not medical advice. Warm up, and stop if a joint hurts, especially elbows and shoulders on straight-arm skills.</p>`;
       return;
     }
-    const s = byId.get(selected), next = unlocks.get(s.id), src = SOURCES[s.source];
+    const s = byId.get(selected), next = unlocks.get(s.id);
     const nextNote = (id) => {
       const others = byId.get(id).requires.filter((r) => r !== s.id && !done.has(r)).map((r) => byId.get(r).name);
       return others.length ? `Also needs ${list(others)}` : "";
@@ -286,14 +294,11 @@
       </p>
       ${drawFigure(POSES[s.id], s.name)}
       <p>${s.how}</p>
-      <h3>You have it when you can</h3>
-      <p class="goal">${s.goal}</p>
-      <p class="soft" style="margin-top:4px">${src ? `Based on <a href="${src.url}" target="_blank" rel="noopener">${src.name}</a>` : "This project's own estimate"}</p>
       <button type="button" class="mark ${done.has(s.id) ? "on" : ""}" data-mark="${s.id}">${done.has(s.id) ? "Mark as not done" : "I can do this"}</button>
       <h3>${next.length ? "Leads to" : "End of this line"}</h3>
       ${next.length ? `<ul>${next.map((id) => row(id, nextNote(id))).join("")}</ul>` : `<p style="margin:0">No other skill in the web requires this one.</p>`}
       ${helpList("Helps with", graph.helping.get(s.id))}
-      ${s.requires.length ? `<h3>Get these first</h3><ul>${s.requires.map((id) => row(id, done.has(id) ? "Done" : byId.get(id).goal)).join("")}</ul>` : ""}
+      ${s.requires.length ? `<h3>Get these first</h3><ul>${s.requires.map((id) => row(id, done.has(id) ? "Done" : "")).join("")}</ul>` : ""}
       ${helpList("Not required, but these help", graph.helpedBy.get(s.id))}
       <button type="button" class="plain" id="back">Back to start list</button>`;
   }
@@ -330,6 +335,15 @@
     showAll = !showAll;
     deselect();
     moveTo(showAll ? all() : mine());
+  });
+
+  $("toggle-tidy").addEventListener("click", () => {
+    if (!tidy && !SKILLS.some((s) => graph.finished(done, s.id))) {
+      return toast("Nothing to collapse yet. A skill collapses once you've done everything it leads to");
+    }
+    tidy = !tidy;
+    try { localStorage.setItem(`${STORE}:tidy`, tidy ? "1" : "0"); } catch { /* lasts until reload */ }
+    paint();
   });
 
   // ---------- pan and zoom ----------
